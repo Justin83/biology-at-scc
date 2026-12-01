@@ -76,8 +76,8 @@ const FLYERS = [
     text: {
       date: "Thursday, December 3, 2026", time: "5:00 PM",
       lede: "Celebrate the end of the semester with the club. Want to play Dirty&nbsp;Santa? Sign up so we know who's in.",
-      checks: ["Sign up for Dirty Santa", "See who's playing"],
-      scan: "<strong>Want to play Dirty Santa?</strong> Scan to open the club website."
+      checks: ["Add your name to the list", "See who's playing"],
+      scan: "<strong>Ready to sign up?</strong> Scan to open the club website."
     }
   }
 ];
