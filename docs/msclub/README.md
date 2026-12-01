@@ -455,6 +455,29 @@ to the real database.
       changes there while STEAM Day still takes a volunteer; the party's list stays
       public; a person can still remove their own sign-up; a new event starts open.
 
+14. **Update 2026-12-01 (migration `club_v11`, `sql/011_club_dirty_santa.sql`; PR #68):**
+    - Justin asked for the Holiday Party flyer to ask for Dirty Santa sign-ups instead of
+      food, and for a sign-up on the site to match;
+    - adds the `santa` sign-up type (name and optional note, one "Playing" list); no
+      functions change. The December 3 Holiday Party moved to it from food and its note
+      "Bring whatever dish you would like!" was cleared; its food theme and potluck
+      details stay;
+    - **site first:** PR #68 was merged, and eight live files (the new flyer included)
+      matched the merged commit exactly before the database changed. Older pages would
+      have shown the party's food form, which the database now refuses;
+    - applied through the Supabase connector as `club_v11` (`schema_migrations` version
+      20261201155221), after checking that the live sign-up type rule had the name the
+      file replaces and that the party had no sign-ups;
+    - **existing club data untouched:** the checksums of the other 18 events, the
+      sign-ups (12) and the settings (officer code included) are the same before and
+      after;
+    - **production smoke test**, inside a block that was rolled back (nothing left
+      behind): a Dirty Santa sign-up is added with no dish, changed and removed; a
+      duplicate name and a food sign-up are refused;
+    - **live check:** the public API returns the party as `santa`. In a phone-size
+      browser, the home page button opens the Dirty Santa form with no dish box and no
+      page errors. Nothing was submitted, and the visit wasn't counted.
+
 Rollback: the `drop …` statements at the end of the SQL file. Setting `enabled: false`
 returns the pages to the printed schedule. For `club_v9`:
 `delete from club.settings where key = 'override_code_hash';` For `club_v11`: see
