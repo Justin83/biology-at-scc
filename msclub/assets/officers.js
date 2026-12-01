@@ -18,7 +18,8 @@
   var KIND_SETUP = {
     food: { slots: [], title: "", hint: "", add: "", usual: "" }, // no categories for food sign-ups
     work: { slots: ["Volunteers"], title: "Volunteer list", hint: "(one list is usual: you assign places later. Add shifts or roles only if volunteers should pick one; a \"How many\" closes that list when it's full)", add: "Add a shift or role", usual: "Use one volunteer list" },
-    going: { slots: ["Going"], title: "Spots", hint: "(put the number of spots in \"How many\", or leave it empty for no limit)", add: "Add an option", usual: "Use one \"Going\" list" }
+    going: { slots: ["Going"], title: "Spots", hint: "(put the number of spots in \"How many\", or leave it empty for no limit)", add: "Add an option", usual: "Use one \"Going\" list" },
+    santa: { slots: ["Playing"], title: "Players", hint: "(one list is usual; put a number in \"How many\" only if there's a limit on players)", add: "Add an option", usual: "Use one \"Playing\" list" }
   };
   function defaultSlots(kind) { return KIND_SETUP[kind].slots.map(function (l) { return { label: l, needed: null }; }); }
   // the usual sign-up for a new event of this type (trips: who's going; otherwise food)

@@ -47,7 +47,11 @@
             note: "Note", notePh: "e.g., I can stay late", slot: "Shift or role" },
     going: { button: "Sign up to go", list: "Who's going", form: "Sign up to go", slots: "Choose one",
              item: false, unit: "spots", none: "Going", done: "You're on the list. Thanks!", label: "Who's going (trips)", short: "who's going",
-             note: "Note", notePh: "e.g., I need a ride", slot: "List" }
+             note: "Note", notePh: "e.g., I need a ride", slot: "List" },
+    // sql/011: one "Playing" list, names only, like "going"
+    santa: { button: "Sign up for Dirty Santa", list: "Who's playing", form: "Sign up for Dirty Santa", slots: "Choose one",
+             item: false, unit: "players", none: "Playing", done: "You're signed up for Dirty Santa. Thanks!", label: "Dirty Santa (gift exchange)", short: "Dirty Santa",
+             note: "Note", notePh: "e.g., I might be a little late", slot: "List" }
   };
   // How many people have signed up: one person who brings two dishes (or takes two
   // shifts) counts once. Names are compared ignoring case, punctuation and spacing.
