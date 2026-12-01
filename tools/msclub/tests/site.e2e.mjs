@@ -191,7 +191,10 @@ try {
   // officers close one event's sign-up (sql/010): that event says so; the others, STEAM Day
   // included, keep their buttons
   assert.equal((await admin("set_event_signup_open", { id: meetingId, open: false })).ok, true);
+  // the party has a Dirty Santa sign-up (sql/011) and, as on the live site, a food theme
+  const party = (await rpc("club_events", {})).events.find((e) => /Holiday Party/.test(e.title));
   try {
+    assert.equal((await admin("save_event", { ...party, theme: "Potluck" })).ok, true);
     await p.goto(SITE + Q);
     await p.waitForSelector("#site-coming .club-card");
     assert.equal(await p.$$eval("#site-next a.club-btn", (x) => x.length), 0, "no button for the closed meeting");
@@ -200,7 +203,7 @@ try {
     assert.equal(await p.$$eval("#site-next .club-theme", (x) => x.length), 0, "no big food-theme line for a closed event");
     assert.match(await p.innerText('#site-coming .club-card:has-text("Holiday Party")'), /Club meeting[\s\S]*Sign-up open/, "the Holiday Party: Club meeting pill, still open");
     assert.equal(await p.$$eval('#site-coming .club-card:has-text("Holiday Party") .club-theme', (x) => x.length), 1, "an open event keeps its food-theme line");
-    assert.equal(await p.$$eval('#site-coming .club-card:has-text("Holiday Party") a.club-btn', (x) => x.length), 1);
+    assert.deepEqual(await p.$$eval('#site-coming .club-card:has-text("Holiday Party") a.club-btn', (x) => x.map((y) => y.textContent)), ["Sign up for Dirty Santa"]);
     await p.goto(SITE + "schedule/" + Q);
     await p.waitForSelector("#site-upcoming .site-row");
     const closedRow = '#site-upcoming .site-row:has-text("Math and Science Club Meeting")';
@@ -221,6 +224,7 @@ try {
       assert.equal((await admin("set_event_signup_open", { id: steamId, open: true })).ok, true);
     }
   } finally {
+    assert.equal((await admin("save_event", party)).ok, true);
     assert.equal((await admin("set_event_signup_open", { id: meetingId, open: true })).ok, true);
   }
 

@@ -71,13 +71,13 @@ const FLYERS = [
     made: "2026-11-19",
     event_date: "2026-12-03",
     title: "Holiday Party",
-    about: "Club meeting, Thursday, December 3, 2026, 5:00 PM. Asks members to bring food.",
+    about: "Club meeting, Thursday, December 3, 2026, 5:00 PM. Asks members to sign up for Dirty Santa.",
     download: "Math-Science-Club-Holiday-Party-flyer.pdf",
     text: {
       date: "Thursday, December 3, 2026", time: "5:00 PM",
-      lede: "Celebrate the end of the semester with the club. Want to bring food? Sign up so we know what's coming.",
-      checks: ["Sign up to bring a dish", "See who's bringing what"],
-      scan: "<strong>Want to bring food?</strong> Scan to open the club website."
+      lede: "Celebrate the end of the semester with the club. Want to play Dirty&nbsp;Santa? Sign up so we know who's in.",
+      checks: ["Sign up for Dirty Santa", "See who's playing"],
+      scan: "<strong>Want to play Dirty Santa?</strong> Scan to open the club website."
     }
   }
 ];

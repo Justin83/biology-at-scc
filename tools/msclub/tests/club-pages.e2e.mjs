@@ -14,6 +14,7 @@
 //     included, the QR poster not; Officer tools shows the count in a collapsed section at
 //     the bottom;
 //   - STEAM Day: its own info page, with the sign-up pop-up;
+//   - Dirty Santa: the Holiday Party's sign-up (name only) and its type in the editor;
 //   - Officer tools lock after 15 minutes without activity; the override code unlocks them;
 //   - the printed-schedule fallback when the database cannot be reached.
 // Environment: CLUB_API_URL (default http://127.0.0.1:8789), CLUB_OFFICER_CODE (default local-officer-code).
@@ -334,6 +335,34 @@ try {
   await a.click("#su-submit");
   await a.waitForFunction(() => /on the list/.test(document.getElementById("su-msg").textContent));
   assert.match(await text(a, "#su-list"), /Going 1 of 2 spots E2E Rider \(you\)/);
+  // Dirty Santa (sql/011): the Holiday Party asks for a name only, and nothing about food
+  await a.goto(SITE + "signup/" + Q);
+  await a.waitForSelector("#site-choose:not([hidden]) .site-row");
+  assert.equal(await text(a, '#site-choose .site-row:has-text("Holiday Party") a.club-btn'), "Sign up for Dirty Santa");
+  await a.click('#site-choose .site-row:has-text("Holiday Party") a.club-btn');
+  await a.waitForSelector("#su-form");
+  assert.match(await text(a, "#su-form-title"), /Sign up for Dirty Santa/i);
+  assert.match(await text(a, "#su-list-title"), /Who's playing/i);
+  assert.equal(await a.isVisible("#su-slots-wrap"), false, "nothing to choose");
+  assert.equal(await a.isVisible("#su-item"), false, "no dish to enter");
+  assert.doesNotMatch(await text(a, "#site-signup"), /bringing|food|dish|allergy/i);
+  await a.fill("#su-name", "E2E Player");
+  await a.click("#su-submit");
+  await a.waitForFunction(() => /signed up for Dirty Santa/.test(document.getElementById("su-msg").textContent));
+  assert.match(await text(a, "#su-list"), /Playing 1 signed up E2E Player \(you\)/);
+  await a.click("#su-mine [data-remove]");
+  await a.waitForFunction(() => /removed/.test(document.getElementById("su-msg").textContent));
+  // the editor shows its type and list; switching to food hides the list, and back restores it
+  await o.click('#of-upcoming li:has-text("Holiday Party") [data-edit]');
+  await o.waitForSelector("#of-editor[open]");
+  assert.equal(await o.inputValue("#of-signup-kind"), "santa");
+  assert.deepEqual(await o.$$eval("[data-slot-label]", (i) => i.map((x) => x.value)), ["Playing"]);
+  await o.selectOption("#of-signup-kind", "food");
+  assert.equal(await o.isVisible("#of-slots-setup"), false);
+  await o.selectOption("#of-signup-kind", "santa");
+  assert.equal(await o.isVisible("#of-slots-setup"), true);
+  assert.deepEqual(await o.$$eval("[data-slot-label]", (i) => i.map((x) => x.value)), ["Playing"]);
+  await o.click("#of-close");
   // work this event: STEAM Day volunteers pick a shift (its info page's buttons fall back to
   // this page when the browser can't show the pop-up)
   const steamId = await a.evaluate(async () => (await Club.load("../")).events.find((e) => e.page === "steam-day-2027").id);
@@ -537,6 +566,8 @@ try {
 
   // fallback when the database cannot be reached: block every database request
   const s = await phone();
+  // the printed schedule goes by the browser's date, so give it the same one as CLUB_TODAY
+  await s.clock.setFixedTime(new Date((process.env.CLUB_TODAY || "2026-11-05") + "T12:00:00-05:00"));
   await s.route((url) => url.pathname.startsWith("/rest/v1/"), (route) => route.abort());
   await s.goto(SITE + "?api=off");
   await s.waitForSelector("#site-coming .club-card");

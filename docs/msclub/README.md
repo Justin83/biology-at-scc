@@ -80,8 +80,7 @@ links go in the footer's Club column (or a new column) on all seven pages.
    then choose what people sign up for:
    - **Bring food** (club meetings and socials): no categories. People give their name,
      what they're bringing and an optional allergy note; "Who's bringing what" is one
-     plain list (dish · name). The November 19 meeting and the December 3 holiday party
-     are set up this way.
+     plain list (dish · name). The November 19 meeting is set up this way.
    - **Work this event (volunteers)**: usually one "Volunteers" list (the default):
      people give their name and an optional note, and officers assign places later.
      STEAM Day Somerset 2027 (March 5, 2027) is set up this way, with the note "We'll
@@ -92,6 +91,11 @@ links go in the footer's Club column (or a new column) on all seven pages.
    - Email addresses in a note become links.
    - **Who's going (trips)**: one "Going" list; put the number of spots in "How many"
      (or leave it empty for no limit). People give their name and an optional note.
+   - **Dirty Santa (gift exchange)**: one "Playing" list, shown as "Who's playing". People
+     give their name and an optional note; put a number in "How many" only if there's a
+     limit on players. The December 3 Holiday Party is set up this way (since `club_v11`);
+     its potluck stays in its details and food theme. An event has one type of sign-up,
+     so an event with Dirty Santa doesn't also take food sign-ups.
    - Add a note for people signing up if useful (shown above the sign-up), for example
      "The club is providing pizza" or the S-STEM scholar note on STEAM Day.
 5. **Remove a sign-up:** open the event in the editor; its sign-ups are listed with
@@ -216,6 +220,9 @@ The Thanksgiving flyer was approved before food sign-ups dropped their categorie
 checklist still says "Pick a main dish, side, dessert or drinks". The website itself no
 longer asks for a category.
 
+The Holiday Party flyer was changed on 2026-12-01 to ask for Dirty Santa sign-ups instead of
+food, to go with `club_v11`. Copies printed before then still ask for food.
+
 **To add a flyer:** add an entry at the end of `FLYERS` in `make-flyers.mjs` (id, made date,
 event date or `null`, title, a one-line description, download name, text and design; copy
 an earlier entry to reuse its design), then render it:
@@ -310,8 +317,8 @@ page).
   - `club_admin` — needs the officer code (or the adviser's override code, `009`);
   - `club_visit` (public, counts a page view) and `club_stats` (needs the officer code)
     in `msclub/sql/007_club_visits.sql` (`club_stats` redefined in `008`).
-- **What's stored:** name, item (food only), list or shift (volunteers and trips) and an
-  optional note per sign-up. There is
+- **What's stored:** name, item (food only), list or shift (volunteers, trips and Dirty
+  Santa) and an optional note per sign-up. There is
   no email, phone or account.
 - **Visit counts:** the sha256 of a random per-browser ID, the day, the page and a view
   count. No cookies, IP addresses or names. See *Site engagement* above.
@@ -325,7 +332,7 @@ page).
 ```bash
 npm install --no-save @electric-sql/pglite@0.5.8      # once
 CLUB_TODAY=2026-11-05 node tools/msclub/local-api.mjs &
-node --test tools/msclub/tests/*.test.mjs   # 14 database contract tests
+node --test tools/msclub/tests/*.test.mjs   # 15 database contract tests
 NODE_PATH=$(npm root -g) node tools/msclub/tests/club-pages.e2e.mjs   # sign-ups, officers, fallback (Playwright)
 NODE_PATH=$(npm root -g) node tools/msclub/tests/site.e2e.mjs         # page layout
 node tools/msclub/check.mjs                 # page checks, schedule data, QR code, flyer library
@@ -450,6 +457,7 @@ to the real database.
 
 Rollback: the `drop …` statements at the end of the SQL file. Setting `enabled: false`
 returns the pages to the printed schedule. For `club_v9`:
-`delete from club.settings where key = 'override_code_hash';` For `club_v10`: see the
+`delete from club.settings where key = 'override_code_hash';` For `club_v11`: see
+the end of `sql/011_club_dirty_santa.sql`. For `club_v10`: see the
 end of `sql/010_club_event_signup_open.sql` (old pages ignore `signup_open`, so the
 column can stay).
