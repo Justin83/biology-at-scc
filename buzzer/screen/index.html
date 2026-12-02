@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="headline mono">${B.esc(g.code)}</div><div class="detail">${state.players.length} joined</div></div>`;
       return;
     }
-    let kicker = `Question ${g.question_no} · ${g.value} points`, headline = "", detail = "", clock = "", bg = "", fg = "";
+    let kicker = `Question ${g.question_no}` + (s.scores ? ` · ${g.value} points` : ""), headline = "", detail = "", clock = "", bg = "", fg = "";
     if (g.phase === "locked") { headline = "Get ready…"; }
     else if (g.phase === "open") {
       if (d.buzzExpired) { headline = "Time's up"; detail = "Nobody buzzed in"; }
@@ -199,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (g.phase === "done") {
       if (d.correct) {
         headline = `${s.solo ? d.correct.name : teamName(d.correct.team_id)} got it!`;
-        detail = `+${g.value}`;
+        detail = s.scores ? `+${g.value}` : (s.solo ? "" : d.correct.name);
         bg = teamColor(d.correct.team_id); fg = B.inkFor(bg);
       } else { headline = "Nobody got it"; }
     }
@@ -218,15 +218,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const list = d.attemptBuzzes.length ? d.attemptBuzzes : d.buzzes.filter((b) => b.attempt === Math.max(0, ...d.buzzes.map((x) => x.attempt)));
     const first = list.length ? list[0].ms : 0;
     $("order").innerHTML = list.slice(0, 8).map((b, i) => {
-      const who = d.s.solo ? B.esc(b.name) : `${B.esc(teamName(b.team_id))} <span class="muted">${B.esc(b.name)}</span>`;
+      const who = d.s.solo ? `<b>${B.esc(b.name)}</b>` : `<b>${B.esc(b.name)}</b> <span class="team">· ${B.esc(teamName(b.team_id))}</span>`;
       const isFloor = b.id === d.g.floor_buzz_id && d.g.phase === "answering";
-      return `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}"><span class="pos">#${i + 1}</span>
+      return `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}"><span class="pos ${i < 3 ? "top" : ""}">${B.ordinal(i + 1)}</span>
         <span class="swatch" style="background:${teamColor(b.team_id)}"></span><span class="who">${who}</span>
         <span class="gap">${B.gapText(b.ms, first, i === 0)}</span></li>`;
     }).join("") || `<li class="muted">No buzzes yet</li>`;
   }
 
   function renderBoard() {
+    $("board").classList.toggle("hidden", !d.s.scores);
+    if (!d.s.scores) return;
     const teams = state.teams;
     const top = Math.max(...teams.map((t) => t.score));
     const many = teams.length > 8;

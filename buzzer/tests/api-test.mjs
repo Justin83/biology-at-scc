@@ -57,7 +57,7 @@ check("create", r.ok && /^[A-Z0-9]{4}$/.test(r.code) && r.host_token && r.state.
 const code = r.code, hostToken = r.host_token, H = hostFn(code, hostToken);
 const [red, blue, green] = r.state.teams.map((t) => t.id);
 check("default team color fills in", r.state.teams[1].color === "#2a78d6", r.state.teams[1]);
-check("settings defaults", r.state.game.settings.after_wrong === "reopen" && r.state.game.settings.lockout === "team" && r.state.game.settings.answer_timer === true);
+check("settings defaults", r.state.game.settings.after_wrong === "reopen" && r.state.game.settings.lockout === "team" && r.state.game.settings.answer_timer === true && r.state.game.settings.scores === false);
 check("wrong host token refused", (await hostFn(code, "0".repeat(32))("open")).error === "unauthorized");
 check("unknown code", (await state("ZZZ1")).error === "not_found");   // 1 is never used in codes
 
@@ -172,6 +172,12 @@ r = await H("reset_scores");
 check("reset scores", r.state.teams.every((t) => t.score === 0));
 r = await H("settings", { title: "Renamed", settings: { answer_seconds: 999, lockout: "bogus", solo: true } });
 check("settings are clamped and solo can't change", r.state.game.title === "Renamed" && r.state.game.settings.answer_seconds === 300 && r.state.game.settings.lockout === "player" && r.state.game.settings.solo === false, r.state.game.settings);
+r = await H("settings", { settings: { scores: true } });
+check("keep score can be turned on", r.state.game.settings.scores === true, r.state.game.settings);
+r = await H("settings", { settings: { scores: "yes" } });
+check("bad keep-score value keeps the old one", r.state.game.settings.scores === true, r.state.game.settings);
+r = await H("settings", { title: "Renamed again", settings: { scores: false } });
+check("rename and keep score off", r.state.game.title === "Renamed again" && r.state.game.settings.scores === false, r.state.game);
 
 const versions = live.states.map((x) => x.s.game.version);
 check("broadcast versions only go up", versions.every((v, i) => i === 0 || v > versions[i - 1]), versions);

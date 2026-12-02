@@ -67,7 +67,9 @@
     <div id="status" class="status-line" aria-live="polite"></div>
     <button id="buzz" class="buzz" type="button">…</button>
     <div id="play-msg" class="msg warn hidden" role="status"></div>
-    <h2>Scores</h2>
+    <h2>Buzz order</h2>
+    <ol class="order" id="order"></ol>
+    <h2 id="scores-h">Scores</h2>
     <div id="scores" class="scores"></div>
     <p class="small muted" style="margin-top:1.8rem">
       <button class="link" id="change" type="button">Change name or team</button> ·
@@ -249,7 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const g = d.g, s = d.s, team = d.myTeam;
     $("me-chip").innerHTML = `<span class="swatch" style="background:${team.color}"></span><span class="nm">${
       s.solo ? B.esc(d.me.name) : B.esc(team.name) + " · " + B.esc(d.me.name)}</span>`;
-    $("q-line").textContent = `Question ${g.question_no} · ${g.value} pts`;
+    $("q-line").textContent = `Question ${g.question_no}` + (s.scores ? ` · ${g.value} pts` : "");
 
     const teamName = (id) => { const t = d.teams.get(id); return t ? t.name : "?"; };
     const floorName = d.floor ? (s.solo ? d.floor.name : teamName(d.floor.team_id)) : "";
@@ -282,7 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (d.floor && d.floor.id === myBuzz.id) {
         cls = "turn"; bg = team.color; label = "Your turn!"; sub = answerLeft != null ? `Answer now · ${answerLeft} s` : "Answer now";
       } else {
-        bg = team.color; label = "#" + pos; sub = d.floor ? `You buzzed · ${floorName} is answering` : "You buzzed";
+        bg = team.color; label = B.ordinal(pos); sub = d.floor ? `You buzzed · ${floorName} is answering` : "You buzzed";
       }
     } else if (mate && (g.phase === "open" || g.phase === "answering")) {
       bg = team.color;
@@ -308,8 +310,23 @@ document.addEventListener("DOMContentLoaded", () => {
     if (floorMine && !lastFloorMine && navigator.vibrate) navigator.vibrate([60, 60, 60]);
     lastFloorMine = floorMine;
 
+    // buzz order on this question (latest opening of the buzzers)
+    const lastAttempt = Math.max(0, ...d.buzzes.map((x) => x.attempt));
+    const order = d.buzzes.filter((b) => b.attempt === lastAttempt);
+    const orderHtml = order.map((b, i) => {
+      const isFloor = b.id === g.floor_buzz_id && g.phase === "answering";
+      const tName = s.solo ? "" : teamName(b.team_id);
+      return `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}"><span class="pos ${i < 3 ? "top" : ""}">${B.ordinal(i + 1)}</span>
+        <span class="swatch" style="background:${(d.teams.get(b.team_id) || {}).color || "#888888"}"></span>
+        <span class="who"><b>${B.esc(b.name)}</b>${tName ? ` <span class="team">· ${B.esc(tName)}</span>` : ""}${b.player_id === saved.id ? " (you)" : ""}</span>
+        <span class="gap">${B.gapText(b.ms, order[0].ms, i === 0)}</span></li>`;
+    }).join("") || `<li class="muted">No buzzes yet</li>`;
+    if ($("order").__html !== orderHtml) { $("order").innerHTML = orderHtml; $("order").__html = orderHtml; }
+
     // scores
-    $("scores").innerHTML = state.teams.map((t) => {
+    $("scores-h").classList.toggle("hidden", !s.scores);
+    $("scores").classList.toggle("hidden", !s.scores);
+    $("scores").innerHTML = !s.scores ? "" : state.teams.map((t) => {
       const out = d.lockedTeams.has(t.id);
       return `<div class="score${t.id === team.id ? " mine" : ""}">
         <div class="name"><span class="swatch" style="background:${t.color}"></span>${B.esc(t.name)}</div>

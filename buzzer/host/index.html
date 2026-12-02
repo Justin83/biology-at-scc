@@ -93,7 +93,9 @@
       <div class="row" style="margin-bottom:.6rem" id="c-count"></div>
       <div id="c-team-list"></div>
     </div>
-    <p class="small muted">Clocks, lockouts and points can be changed any time during the game.</p>
+    <label class="row nowrap" style="font-weight:500;gap:.6rem;margin-top:1rem"><input type="checkbox" id="c-scores" style="width:1.4rem;height:1.4rem;flex:none">
+      <span>Keep score in the buzzer <span class="muted small">(leave off when your game board keeps score)</span></span></label>
+    <p class="small muted">Clocks, lockouts and scoring can be changed any time during the game.</p>
     <div id="c-msg" class="msg err hidden" role="alert"></div>
     <button id="c-go" class="primary big full">Start the game</button>
     <div id="recent" class="hidden" style="margin-top:2rem">
@@ -119,6 +121,7 @@
         <span class="code-big" id="h-code"></span>
       </div>
       <div class="row" style="margin-top:.6rem">
+        <button class="chip" type="button" id="b-rename">Rename game</button>
         <button class="chip" type="button" id="b-qr" aria-expanded="false">Show join QR</button>
         <a class="btn chip" id="b-screen" target="_blank" rel="noopener">Open TV screen ↗</a>
         <button class="chip" type="button" id="b-cohost" aria-expanded="false">Host on another device</button>
@@ -256,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("c-go").addEventListener("click", async () => {
     $("c-go").disabled = true;
     const teams = draft.map((t, i) => ({ name: t.name.trim() || "Team " + (i + 1), color: t.color }));
-    const r = await B.api.create($("c-title").value, mode === "teams" ? teams : [], { solo: mode === "solo" });
+    const r = await B.api.create($("c-title").value, mode === "teams" ? teams : [], { solo: mode === "solo", scores: $("c-scores").checked });
     $("c-go").disabled = false;
     if (!r.ok) { const el = $("c-msg"); el.textContent = B.errorText(r); el.classList.remove("hidden"); return; }
     B.store.set(tokenKey(r.code), r.host_token);
@@ -343,6 +346,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (open) { $(other).classList.add("hidden"); $(otherBtn).setAttribute("aria-expanded", "false"); }
       });
     };
+    $("b-rename").addEventListener("click", async () => {
+      const name = prompt("Game name:", state ? state.game.title : "");
+      if (name == null || !name.trim()) return;
+      const r = await act("settings", { title: name.trim() });
+      if (r && r.ok) toast("Renamed.");
+    });
     toggle($("b-qr"), "qr-join", "qr-host", "b-cohost");
     toggle($("b-cohost"), "qr-host", "qr-join", "b-qr");
     if (matchMedia("(pointer: coarse)").matches) $("kbd-hint").classList.add("hidden");
@@ -364,13 +373,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const teamName = (id) => { const t = d.teams.get(id); return t ? t.name : "No team"; };
   const teamColor = (id) => { const t = d.teams.get(id); return t ? t.color : "#888888"; };
-  const whoText = (b) => d.s.solo ? b.name : `${teamName(b.team_id)} — ${b.name}`;
+  const whoHtml = (b) => d.s.solo ? `<b>${B.esc(b.name)}</b>` : `<b>${B.esc(b.name)}</b> <span class="team">· ${B.esc(teamName(b.team_id))}</span>`;
 
   function render() {
     if (!state) return;
     const g = d.g, s = d.s;
     $("h-title").textContent = g.title;
     document.title = `${g.code} · ${g.title} · Buzzer host`;
+    const recent = B.store.get("buzzer.hostGames") || [];
+    const mine = recent.find((x) => x.code === g.code);
+    if (mine && mine.title !== g.title) { mine.title = g.title; B.store.set("buzzer.hostGames", recent); }
+    $("value-row").classList.toggle("hidden", !s.scores);
+    $("b-reset-scores").classList.toggle("hidden", !s.scores);
     $("q-no").textContent = `Question ${g.question_no}`;
     $("q-attempt").textContent = g.attempt > 1 ? `buzzers opened ${g.attempt} times` : "";
     renderValue();
@@ -423,7 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (g.phase === "done") {
       if (d.correct) {
         big = `${d.s.solo ? d.correct.name : teamName(d.correct.team_id)} got it!`;
-        sub = `+${g.value} points`;
+        sub = d.s.scores ? `+${g.value} points` : "";
         bg = teamColor(d.correct.team_id); fg = B.inkFor(bg);
       } else { big = "Nobody got it"; sub = "Question over."; }
     }
@@ -440,8 +454,8 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (g.phase === "open" && d.buzzExpired) html = `<button data-act="open">Open again</button><button class="primary" data-act="next">Next question <kbd>N</kbd></button>`;
     else if (g.phase === "open") html = `<button class="wide" data-act="lock">Lock buzzers <kbd>Space</kbd></button>`;
     else if (g.phase === "answering") html =
-      `<button class="good" data-act="correct">✓ Correct +${g.value} <kbd>C</kbd></button>` +
-      `<button class="bad" data-act="wrong">✗ Wrong${s.wrong_deducts ? " −" + g.value : ""} <kbd>W</kbd></button>`;
+      `<button class="good" data-act="correct">✓ Correct${s.scores ? " +" + g.value : ""} <kbd>C</kbd></button>` +
+      `<button class="bad" data-act="wrong">✗ Wrong${s.scores && s.wrong_deducts ? " −" + g.value : ""} <kbd>W</kbd></button>`;
     else if (g.phase === "done") html = `<button class="primary" data-act="next">Next question <kbd>N</kbd></button><button class="good" data-act="open">Next + open buzzers</button>`;
     setHtml($("actions"), html);
   }
@@ -496,8 +510,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const isFloor = b.id === d.g.floor_buzz_id && d.g.phase === "answering";
       const tag = b.result === "wrong" ? '<span class="tag out">wrong</span>' : b.result === "correct" ? '<span class="tag right">correct</span>' : isFloor ? '<span class="tag floor">answering</span>' : "";
       html += `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}">
-        <span class="pos">#${pos}</span><span class="swatch" style="background:${teamColor(b.team_id)}"></span>
-        <span class="who">${B.esc(whoText(b))}</span>${tag}<span class="gap">${B.gapText(b.ms, first, pos === 1)}</span></li>`;
+        <span class="pos ${pos <= 3 ? "top" : ""}">${B.ordinal(pos)}</span><span class="swatch" style="background:${teamColor(b.team_id)}"></span>
+        <span class="who">${whoHtml(b)}</span>${tag}<span class="gap">${B.gapText(b.ms, first, pos === 1)}</span></li>`;
     });
     setHtml($("order"), html);
   }
@@ -519,9 +533,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return `<div class="team-row ${out ? "out" : ""}" style="--c:${t.color}">
           <div class="row nowrap">
             <span class="tname grow">${B.esc(t.name)} ${out ? '<span class="tag out">locked out</span>' : ""}</span>
-            <button class="chip" type="button" data-score="${t.id}" data-delta="-${g.value}" aria-label="Take ${g.value} from ${B.esc(t.name)}">−${g.value}</button>
+            ${s.scores ? `<button class="chip" type="button" data-score="${t.id}" data-delta="-${g.value}" aria-label="Take ${g.value} from ${B.esc(t.name)}">−${g.value}</button>
             <span class="tscore">${t.score}</span>
-            <button class="chip" type="button" data-score="${t.id}" data-delta="${g.value}" aria-label="Give ${g.value} to ${B.esc(t.name)}">+${g.value}</button>
+            <button class="chip" type="button" data-score="${t.id}" data-delta="${g.value}" aria-label="Give ${g.value} to ${B.esc(t.name)}">+${g.value}</button>` : ""}
             <button class="chip" type="button" data-team="${t.id}" aria-label="Edit ${B.esc(t.name)}">⋯</button>
           </div>
           ${s.solo ? "" : `<div class="players">${members.length ? members.map(pchip).join("") : '<span class="muted small">nobody yet</span>'}</div>`}
@@ -560,8 +574,8 @@ document.addEventListener("DOMContentLoaded", () => {
       <h2 style="margin-top:0">${B.esc(t.name)}</h2>
       ${solo ? "" : `<label for="d-name">Team name</label><input id="d-name" type="text" maxlength="40" value="${B.esc(t.name)}">
       <label>Color</label><div class="swatches">${B.PALETTE.map((c) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c === t.color}"></button>`).join("")}</div>`}
-      <label for="d-pts">Add or take away points</label>
-      <div class="row nowrap"><input id="d-pts" type="number" inputmode="numeric" placeholder="e.g. 50 or -50"><button type="button" id="d-apply">Apply</button></div>
+      ${d.s.scores ? `<label for="d-pts">Add or take away points</label>
+      <div class="row nowrap"><input id="d-pts" type="number" inputmode="numeric" placeholder="e.g. 50 or -50"><button type="button" id="d-apply">Apply</button></div>` : ""}
       <div class="row" style="margin-top:1.2rem">
         ${solo ? (p ? `<button type="button" class="bad" id="d-remove-player">Remove ${B.esc(p.name)}</button>` : "") : `<button type="button" class="bad" id="d-remove">Delete team</button>`}
         <span class="grow"></span>
@@ -572,7 +586,7 @@ document.addEventListener("DOMContentLoaded", () => {
         color = b.dataset.c;
         f.querySelectorAll("[data-c]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.c === color)));
       }));
-      f.querySelector("#d-apply").addEventListener("click", async () => {
+      if (f.querySelector("#d-apply")) f.querySelector("#d-apply").addEventListener("click", async () => {
         const v = Math.round(+f.querySelector("#d-pts").value);
         if (!v) return;
         await act("score", { team_id: id, delta: v });
@@ -634,6 +648,8 @@ document.addEventListener("DOMContentLoaded", () => {
     settingsKey = key;
     const secs = (cur) => opt(SECS.includes(cur) ? SECS : [...SECS, cur].sort((a, b) => a - b), cur, (v) => v + " s");
     $("settings-body").innerHTML = `
+      <div class="set"><div class="what"><b>Keep score in the buzzer</b><span>Off: no points anywhere, just buzzing (your game board keeps score).</span></div>
+        <input type="checkbox" data-set="scores" ${s.scores ? "checked" : ""} aria-label="Keep score in the buzzer"></div>
       <div class="set"><div class="what"><b>Answer clock</b><span>Starts when someone buzzes in.</span></div>
         <input type="checkbox" data-set="answer_timer" ${s.answer_timer ? "checked" : ""} aria-label="Answer clock on">
         <select data-set="answer_seconds" aria-label="Answer clock length">${secs(s.answer_seconds)}</select></div>
@@ -652,8 +668,8 @@ document.addEventListener("DOMContentLoaded", () => {
         <select data-set="lockout" aria-label="A wrong answer locks out">
           <option value="team" ${s.lockout === "team" ? "selected" : ""}>The whole team</option>
           <option value="player" ${s.lockout === "player" ? "selected" : ""}>Just that player</option></select></div>`}
-      <div class="set"><div class="what"><b>Wrong answers lose points</b><span>Takes away the question's value.</span></div>
-        <input type="checkbox" data-set="wrong_deducts" ${s.wrong_deducts ? "checked" : ""} aria-label="Wrong answers lose points"></div>
+      ${s.scores ? `<div class="set"><div class="what"><b>Wrong answers lose points</b><span>Takes away the question's value.</span></div>
+        <input type="checkbox" data-set="wrong_deducts" ${s.wrong_deducts ? "checked" : ""} aria-label="Wrong answers lose points"></div>` : ""}
       <div class="set"><div class="what"><b>Penalty for buzzing early</b><span>Buzzing before you open the buzzers locks that phone briefly.</span></div>
         <input type="checkbox" data-set="early_penalty" ${s.early_penalty ? "checked" : ""} aria-label="Penalty for buzzing early">
         <select data-set="early_penalty_ms" aria-label="Penalty length">${opt([250, 500, 1000, 2000, 3000], s.early_penalty_ms, (v) => v / 1000 + " s")}</select></div>
@@ -666,7 +682,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   $("settings-body").addEventListener("click", async (e) => {
     if (e.target.id !== "b-end") return;
-    if (!confirm("End this game for everyone? Scores and player names are deleted.")) return;
+    if (!confirm("End this game for everyone? It and its player names are deleted.")) return;
     const r = await B.api.host(code, token, "end");
     if (!r.ok) { toast(B.errorText(r)); return; }
     if (watcher) watcher.stop();

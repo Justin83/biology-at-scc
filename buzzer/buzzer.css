@@ -142,7 +142,9 @@ button.chip[aria-pressed="true"] { background: var(--accent); border-color: var(
 ol.order { list-style: none; margin: 0; padding: 0; }
 ol.order li { display: flex; align-items: center; gap: .55rem; padding: .45rem .2rem; border-top: 1px solid var(--border); }
 ol.order li:first-child { border-top: none; }
-ol.order .pos { width: 2.1em; font-weight: 700; color: var(--muted); }
+ol.order .pos { width: 2.6em; font-weight: 800; color: var(--muted); flex: none; }
+ol.order .pos.top { color: var(--fg); }
+ol.order .who .team { color: var(--muted); font-weight: 400; font-size: .9em; }
 ol.order .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ol.order .gap { font-variant-numeric: tabular-nums; color: var(--muted); }
 ol.order li.is-floor { background: var(--warn-bg); border-radius: 8px; }

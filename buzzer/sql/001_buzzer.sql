@@ -1,7 +1,8 @@
 -- Game-show buzzer — storage and API for https://biologyatscc.com/buzzer/.
 -- Applied to the SyllaBased Supabase project (efxymeviokaocosmpqwf) on 2026-12-02 as
 -- migration "buzzer_v1", then "buzzer_v1_settings_merge" (a bad value for one setting
--- keeps the old value instead of resetting it). This file is the combined, current
+-- keeps the old value instead of resetting it), then "buzzer_v2_scores_setting" (the
+-- "scores" setting: points and scores are hidden unless the host turns it on). This file is the combined, current
 -- version; running it again is safe (create or replace / if not exists). Same model as the BIO 151 Live Lab (labs/bio151-spectro/sql/):
 -- the tables live in a private schema (buzzer) that the REST API does not expose;
 -- browsers reach them only through the SECURITY DEFINER functions public.buzz_*.
@@ -141,6 +142,7 @@ declare
     'timeout_wrong',    false,     -- the host page marks a timed-out answer wrong by itself
     'after_wrong',      'reopen',  -- reopen: buzzers open again; next: next team already in line answers
     'lockout',          'team',    -- team: a wrong answer locks the whole team; player: just that player
+    'scores',           false,     -- show points and scores (off: the class game board keeps score)
     'solo',             false);    -- every player is their own team (set when the game is made)
   src jsonb;
   k   text;
