@@ -26,6 +26,7 @@ The site is organized into recurring showcases:
 ├── posters-presentations/              # Posters & presentations
 ├── archive/                            # Archive of past work
 ├── labs/                               # Live classroom data-collection tools (BIO 151 spectrophotometry)
+├── buzzer/                             # Game-show buzzers for class review games
 ├── research/freshwater/                # Freshwater Ecology & Watershed Research portal
 ├── tools/freshwater-portal/            # Portal generator, link checker, DOI verifier (Node, no deps)
 └── docs/                               # Project documentation (docs/bio151-live-lab/, docs/freshwater-portal/)
@@ -42,6 +43,14 @@ for live spectrophotometry labs. It is static like the rest of the site but
 stores readings in a Supabase database through RPC functions (students pick a
 group number; student names are visible only with the instructor key).
 See `docs/bio151-live-lab/README.md` for architecture, URLs and operations.
+
+## Buzzer
+
+`buzzer/` is a game-show buzzer for class review games: students buzz in from their phones
+at `biologyatscc.com/buzzer`, the instructor runs the game from `buzzer/host/` (teams,
+timers, lockouts after a wrong answer, scores, undo), and `buzzer/screen/` is the classroom
+display. Same Supabase pattern as the live lab, plus Realtime broadcasts for instant updates.
+See `docs/buzzer/README.md`.
 
 ## Freshwater research portal
 
