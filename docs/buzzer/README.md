@@ -4,13 +4,17 @@ Students buzz in from their phones; the instructor runs the game from a computer
 or both at once; a classroom screen shows who buzzed, the clock and the scores. Built for
 Justin's class review games (not the Math & Science Club).
 
-**Status (2026-12-02):** built and tested; not yet deployed (the pages go live when this
-branch reaches `main`). The database part was applied to the SyllaBased Supabase project on
-2026-12-02 with Justin's approval, as migrations `buzzer_v1` and `buzzer_v1_settings_merge`;
-`buzzer/sql/001_buzzer.sql` is the combined current version (checked function-by-function
-against the live database). Tested: `node buzzer/tests/api-test.mjs` (65 checks pass;
-press-to-broadcast about 0.15 s), and a full game in a browser with host, TV screen and
-players (join, buzz order, lockout, reopen, correct, undo, end game).
+**Status (2026-12-02):** live at biologyatscc.com/buzzer. The database part was applied to
+the SyllaBased Supabase project on 2026-12-02 with Justin's approval, as migrations
+`buzzer_v1`, `buzzer_v1_settings_merge` and `buzzer_v2_scores_setting`;
+`buzzer/sql/001_buzzer.sql` is the combined current version. Tested:
+`node buzzer/tests/api-test.mjs` (69 checks pass; press-to-broadcast about 0.15 s), and a
+full game in a browser with host, TV screen and players (join, buzz order, lockout, reopen,
+correct, undo, end game, Keep score on and off).
+
+**Scoring is off by default:** the class game board (e.g. Jeopardy) keeps score and the
+buzzer only handles buzzing. Turn on **Keep score in the buzzer** when making the game, or
+any time in *Timers and rules*, to get points, a scoreboard on the TV, and scores on phones.
 
 ## Pages
 
@@ -31,15 +35,18 @@ All pages are `noindex, nofollow` like the rest of the site.
    biologyatscc.com/buzzer with the code.
 3. To run it from your phone as well, press **Host on another device** and scan that QR with
    your phone. Both stay in step. Don't show that QR to the class: anyone with it can run the game.
-4. For each question: pick its value (100–500 or any number), read it, then **Open buzzers**.
-   The first buzz gets the floor and the answer clock starts. **Correct** gives that team the
-   points and ends the question. **Wrong** locks that team out of the question, and the
+4. For each question: read it, then **Open buzzers** (with Keep score on, pick its value
+   first: 100–500 or any number). The first buzz gets the floor and the answer clock starts.
+   The host page, the TV and every phone list who buzzed as **1st, 2nd, 3rd…** with the
+   student's name, team and time gap. **Correct** ends the question (and gives that team the
+   points when Keep score is on). **Wrong** locks that team out of the question, and the
    buzzers reopen for everyone else (or the next team already in line answers, if you chose
    that). When every team is locked out, the question ends. Then **Next question**.
 5. **Undo** puts back the state before the last action (open, lock, correct, wrong, skip,
    next, restart, score change). **Skip question** ends it with no points; **Restart
    question** clears its buzzes.
-6. **End game** (bottom of *Timers and rules*) deletes the game and its student names at once.
+6. **Rename game** (top of the host page) changes the game's name on every screen.
+7. **End game** (bottom of *Timers and rules*) deletes the game and its student names at once.
    Games left alone are deleted 3 days after their last use.
 
 Keyboard on the host computer: **Space** open/lock · **C** correct · **W** wrong · **N** next
@@ -49,13 +56,14 @@ Keyboard on the host computer: **Space** open/lock · **C** correct · **W** wro
 
 | Setting | Default | Meaning |
 |---|---|---|
+| Keep score in the buzzer | off | On: question values, points, scoreboard on the TV, scores on phones |
 | Answer clock | on, 10 s | Starts when someone gets the floor. At 0 the screens show "Time!" |
 | Clock after a wrong answer | same | A shorter (or longer) clock for the next team's try |
 | Time's up counts as wrong | off | On: the host page marks it wrong by itself at 0 |
 | Buzz-in clock | off, 10 s | Buzzers close if nobody buzzes in time |
 | After a wrong answer | buzzers reopen | Or: the next team that already buzzed answers |
 | A wrong answer locks out | the whole team | Or just that player (teammates may still buzz) |
-| Wrong answers lose points | off | Takes the question's value away |
+| Wrong answers lose points | off | Takes the question's value away (shown only with Keep score on) |
 | Penalty for buzzing early | off, 1 s | Buzzing before you open the buzzers locks that phone briefly |
 
 Players can change their name any time, and their team only between questions (so a

@@ -197,6 +197,13 @@
     return "+" + (Math.max(0, ms - firstMs) / 1000).toFixed(2) + " s";
   }
 
+  // 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 11 -> "11th", 22 -> "22nd"
+  function ordinal(n) {
+    const t = n % 100;
+    if (t >= 11 && t <= 13) return n + "th";
+    return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+  }
+
   // ------------------------------------------------------------ helpers
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -289,7 +296,7 @@
   };
 
   window.Buzzer = {
-    api, watch, derive, serverNow, secsLeft, gapText, errorText,
+    api, watch, derive, serverNow, secsLeft, gapText, ordinal, errorText,
     esc, inkFor, PALETTE, cleanCode, joinUrl, joinDisplay, qrSvg, store, initTheme,
     unlockAudio, sounds
   };
