@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Host · Buzzer · Biology at SCC</title>
+<meta name="description" content="Run a buzzer review game: teams, timers, scores.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="../buzzer.css">
+<link rel="icon" href="data:,">
+<script src="../config.js"></script>
+<script src="../vendor/supabase-js/supabase.js" defer></script>
+<script src="../vendor/qrcode-generator/qrcode.js" defer></script>
+<script src="../buzzer-api.js" defer></script>
+<style>
+  .host-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 920px) { .host-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+  .join-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+  .join-line .code-big { font-size: 1.9rem; font-weight: 800; letter-spacing: .12em; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .status-box {
+    border-radius: 14px; padding: .9rem 1rem; text-align: center; min-height: 6.2rem;
+    display: flex; flex-direction: column; justify-content: center; gap: .15rem;
+    background: var(--card-bg); border: 1px solid var(--border);
+  }
+  .status-box .big { font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
+  .status-box .sub { font-size: 1rem; font-weight: 600; opacity: .9; }
+  .status-box .clock { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .8rem; }
+  .actions .wide { grid-column: 1 / -1; }
+  .actions button { min-height: 68px; font-size: 1.25rem; border-radius: 14px; }
+  .actions kbd, .minor kbd { font-size: .72rem; opacity: .75; border: 1px solid currentColor; border-radius: 4px; padding: 0 .3rem; font-family: inherit; }
+  @media (pointer: coarse) { .actions kbd, .minor kbd { display: none; } }
+  .minor { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .minor button { flex: 1 1 auto; }
+  .value-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin: .2rem 0 .7rem; }
+  .value-row input { width: 6.5rem; min-height: 36px; padding: .25rem .5rem; font-size: .95rem; }
+  .team-row {
+    border: 1px solid var(--border); border-left: 10px solid var(--c); border-radius: 12px;
+    padding: .55rem .7rem; background: var(--card-bg); margin-bottom: .55rem;
+  }
+  .team-row .tname { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-row .tscore { font-size: 1.6rem; font-weight: 800; min-width: 3.2ch; text-align: center; font-variant-numeric: tabular-nums; }
+  .team-row.out { opacity: .72; }
+  .players { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+  .pchip { min-height: 32px; padding: .15rem .6rem; border-radius: 999px; font-size: .88rem; font-weight: 500; }
+  .pchip .dot { width: .5em; height: .5em; border-radius: 50%; background: #22a04b; display: inline-block; }
+  .pchip .dot.away { background: var(--muted); opacity: .5; }
+  dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--fg); padding: 1rem 1.1rem; width: min(92vw, 420px); }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  .swatches { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .swatches button { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+  .swatches button[aria-pressed="true"] { border-color: var(--fg); }
+  .draft-team { display: flex; gap: .5rem; align-items: center; margin-bottom: .45rem; }
+  .draft-team .color { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; flex: none; }
+  .qr-panel { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 1rem; align-items: center; margin-top: .8rem; }
+  @media (max-width: 520px) { .qr-panel { grid-template-columns: 1fr; } }
+  #toast {
+    position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 20;
+    background: var(--fg); color: var(--bg); padding: .6rem 1rem; border-radius: 10px; max-width: 92vw;
+    box-shadow: 0 6px 24px rgb(0 0 0 / .25);
+  }
+  details > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; padding: .3rem 0; }
+  .recent a { font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="bz">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html">Biology <span>at SCC</span></a>
+    <span class="sub">Buzzer · host</span>
+    <span class="grow"></span>
+    <span id="live" class="live-dot hidden">Connecting</span>
+    <button id="theme" class="chip" type="button">Dark mode</button>
+  </div>
+</header>
+
+<main class="wrap wide">
+  <p id="boot" class="muted">Loading…</p>
+
+  <!-- ============ new game ============ -->
+  <section id="v-create" class="hidden" style="max-width:640px">
+    <h1>Host a buzzer game</h1>
+    <p class="lede">Students buzz in from their phones. You run the game from this page, on a computer or a phone.</p>
+    <label for="c-title">Game name</label>
+    <input id="c-title" type="text" maxlength="80" value="Review game">
+    <label>How do students play?</label>
+    <div class="row">
+      <button class="chip" type="button" data-mode="teams" aria-pressed="true">In teams</button>
+      <button class="chip" type="button" data-mode="solo" aria-pressed="false">Each student on their own</button>
+    </div>
+    <div id="c-teams">
+      <label>Teams <span class="muted small">(tap a color to change it)</span></label>
+      <div class="row" style="margin-bottom:.6rem" id="c-count"></div>
+      <div id="c-team-list"></div>
+    </div>
+    <p class="small muted">Clocks, lockouts and points can be changed any time during the game.</p>
+    <div id="c-msg" class="msg err hidden" role="alert"></div>
+    <button id="c-go" class="primary big full">Start the game</button>
+    <div id="recent" class="hidden" style="margin-top:2rem">
+      <h2>Your recent games on this device</h2>
+      <ul id="recent-list" class="recent"></ul>
+    </div>
+  </section>
+
+  <!-- ============ not the host on this device ============ -->
+  <section id="v-nokey" class="hidden" style="max-width:640px">
+    <h1>Game <span class="mono" id="nk-code"></span></h1>
+    <p class="lede">This device isn't set up as the host of this game. On the device that is, choose <b>Host on another device</b> and scan or open that link here.</p>
+    <div id="nk-msg" class="msg err hidden"></div>
+    <p><a class="btn" id="nk-player" href="../">Join as a player instead</a> <a class="btn" href="./">Start a new game</a></p>
+  </section>
+
+  <!-- ============ running a game ============ -->
+  <section id="v-host" class="hidden">
+    <div class="card" style="margin:.4rem 0 1rem">
+      <div class="join-line">
+        <h1 id="h-title" style="margin:0;flex:1 1 220px"></h1>
+        <span class="muted">Students join at <b id="h-url"></b> with code</span>
+        <span class="code-big" id="h-code"></span>
+      </div>
+      <div class="row" style="margin-top:.6rem">
+        <button class="chip" type="button" id="b-qr" aria-expanded="false">Show join QR</button>
+        <a class="btn chip" id="b-screen" target="_blank" rel="noopener">Open TV screen ↗</a>
+        <button class="chip" type="button" id="b-cohost" aria-expanded="false">Host on another device</button>
+      </div>
+      <div id="qr-join" class="qr-panel hidden">
+        <div class="qr" id="qr-join-img"></div>
+        <div><p style="margin:0" class="muted">Students scan this, or go to</p><p style="font-size:1.3rem;margin:.2rem 0"><b id="qr-join-url"></b></p></div>
+      </div>
+      <div id="qr-host" class="qr-panel hidden">
+        <div class="qr" id="qr-host-img"></div>
+        <div>
+          <p style="margin-top:0">Scan with your phone (or open the link) to run this game from there too. Both devices stay in step.</p>
+          <p class="msg warn small">Anyone with this link can run the game. Don't show it to the class.</p>
+          <button class="chip" type="button" id="b-copy-host">Copy host link</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="host-grid">
+      <!-- left: the question -->
+      <div>
+        <div class="card">
+          <div class="row nowrap"><b class="grow" id="q-no">Question 1</b><span class="muted small" id="q-attempt"></span></div>
+          <div class="value-row" id="value-row" aria-label="Points for this question"></div>
+          <div id="status-box" class="status-box" aria-live="polite"></div>
+          <div id="actions" class="actions"></div>
+          <div class="minor">
+            <button type="button" id="b-undo" disabled>Undo <kbd>U</kbd></button>
+            <button type="button" id="b-skip">Skip question <kbd>S</kbd></button>
+            <button type="button" id="b-restart">Restart question</button>
+          </div>
+          <p class="small muted" style="margin:.6rem 0 0" id="kbd-hint">Keyboard: <kbd>Space</kbd> open/lock · <kbd>C</kbd> correct · <kbd>W</kbd> wrong · <kbd>N</kbd> next · <kbd>U</kbd> undo</p>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h2 style="margin-top:0">Buzz order</h2>
+          <ol class="order" id="order"></ol>
+          <p class="muted small" id="order-empty">No buzzes yet on this question.</p>
+        </div>
+      </div>
+
+      <!-- right: teams, settings -->
+      <div>
+        <div class="card">
+          <div class="row nowrap"><h2 style="margin:0" class="grow" id="teams-h">Teams</h2><span class="muted small" id="player-count"></span></div>
+          <div id="teams" style="margin-top:.7rem"></div>
+          <div id="no-team" class="hidden"></div>
+          <div class="row" style="margin-top:.4rem">
+            <button class="chip" type="button" id="b-add-team">+ Add team</button>
+            <button class="chip" type="button" id="b-reset-scores">Reset all scores</button>
+          </div>
+        </div>
+
+        <details class="card" style="margin-top:1rem" id="settings" open>
+          <summary>Timers and rules</summary>
+          <div id="settings-body"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlg-body"></form></dialog>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const B = window.Buzzer;
+  const $ = (id) => document.getElementById(id);
+  B.initTheme($("theme"));
+
+  const params = new URLSearchParams(location.search);
+  let code = B.cleanCode(params.get("g"));
+  let token = null;
+  let state = null, d = null;
+  let watcher = null;
+  let busy = false;
+  let toastTimer = null;
+  let timeoutSentFor = null;        // floor buzz the auto "time's up = wrong" was sent for
+  let soundDeadline = null;         // deadline the time's-up sound has played for
+  let soundOn = B.store.get("buzzer.hostSound") !== false;
+
+  function show(v) {
+    $("boot").classList.add("hidden");
+    ["v-create", "v-nokey", "v-host"].forEach((id) => $(id).classList.toggle("hidden", id !== v));
+  }
+  function toast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+  }
+  const tokenKey = (c) => "buzzer.host." + c;
+  // Replace an element's contents only when they changed, so a button the host is
+  // pressing isn't swapped out from under the click when a player joins or buzzes.
+  function setHtml(el, html) { if (el.__html !== html) { el.innerHTML = html; el.__html = html; } }
+
+  // ================================================================ new game
+  let mode = "teams";
+  let draft = [0, 1, 2, 3].map((i) => ({ name: "Team " + (i + 1), color: B.PALETTE[i] }));
+  function renderDraft() {
+    $("c-teams").classList.toggle("hidden", mode !== "teams");
+    $("c-count").innerHTML = [2, 3, 4, 5, 6, 8].map((n) =>
+      `<button class="chip" type="button" data-count="${n}" aria-pressed="${draft.length === n}">${n} teams</button>`).join("");
+    $("c-team-list").innerHTML = draft.map((t, i) => `
+      <div class="draft-team">
+        <button class="color" type="button" data-color="${i}" style="background:${t.color}" aria-label="Change color of ${B.esc(t.name)}"></button>
+        <input type="text" maxlength="40" data-name="${i}" value="${B.esc(t.name)}" aria-label="Team ${i + 1} name">
+      </div>`).join("");
+  }
+  $("v-create").addEventListener("click", (e) => {
+    const m = e.target.closest("[data-mode]");
+    if (m) {
+      mode = m.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      renderDraft();
+    }
+    const c = e.target.closest("[data-count]");
+    if (c) {
+      const n = +c.dataset.count;
+      while (draft.length < n) draft.push({ name: "Team " + (draft.length + 1), color: B.PALETTE[draft.length % B.PALETTE.length] });
+      draft = draft.slice(0, n);
+      renderDraft();
+    }
+    const col = e.target.closest("[data-color]");
+    if (col) {
+      const t = draft[+col.dataset.color];
+      t.color = B.PALETTE[(B.PALETTE.indexOf(t.color) + 1) % B.PALETTE.length];
+      renderDraft();
+    }
+  });
+  $("c-team-list").addEventListener("input", (e) => {
+    if (e.target.dataset.name != null) draft[+e.target.dataset.name].name = e.target.value;
+  });
+  $("c-go").addEventListener("click", async () => {
+    $("c-go").disabled = true;
+    const teams = draft.map((t, i) => ({ name: t.name.trim() || "Team " + (i + 1), color: t.color }));
+    const r = await B.api.create($("c-title").value, mode === "teams" ? teams : [], { solo: mode === "solo" });
+    $("c-go").disabled = false;
+    if (!r.ok) { const el = $("c-msg"); el.textContent = B.errorText(r); el.classList.remove("hidden"); return; }
+    B.store.set(tokenKey(r.code), r.host_token);
+    const recent = (B.store.get("buzzer.hostGames") || []).filter((g) => g.code !== r.code);
+    recent.unshift({ code: r.code, title: r.state.game.title, at: Date.now() });
+    B.store.set("buzzer.hostGames", recent.slice(0, 10));
+    location.search = "?g=" + r.code;
+  });
+  function showCreate() {
+    document.title = "Host · Buzzer · Biology at SCC";
+    renderDraft();
+    const cutoff = Date.now() - 3 * 864e5;
+    const recent = (B.store.get("buzzer.hostGames") || []).filter((g) => g.at > cutoff && B.store.get(tokenKey(g.code)));
+    $("recent").classList.toggle("hidden", !recent.length);
+    $("recent-list").innerHTML = recent.map((g) =>
+      `<li><a href="?g=${B.esc(g.code)}">${B.esc(g.title)}</a> <span class="mono muted">${B.esc(g.code)}</span> <span class="muted small">${new Date(g.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span></li>`).join("");
+    show("v-create");
+  }
+
+  // ================================================================ start
+  async function start() {
+    if (!code) { showCreate(); return; }
+    // A host link from another device carries the token after #k=
+    const m = /[#&]k=([0-9a-f]{32})/.exec(location.hash);
+    if (m) {
+      B.store.set(tokenKey(code), m[1]);
+      history.replaceState(null, "", location.pathname + "?g=" + code);
+    }
+    token = B.store.get(tokenKey(code));
+    if (!token) { noKey(); return; }
+    const r = await B.api.host(code, token, "ping");
+    if (!r.ok) {
+      if (r.error === "unauthorized") { B.store.del(tokenKey(code)); noKey(); return; }
+      if (r.error === "not_found") { B.store.del(tokenKey(code)); showCreate(); toast("Game " + code + " has ended or expired. Start a new one."); return; }
+      noKey(B.errorText(r));
+      return;
+    }
+    const recent = (B.store.get("buzzer.hostGames") || []).filter((g) => g.code !== code);
+    recent.unshift({ code, title: r.state.game.title, at: Date.now() });
+    B.store.set("buzzer.hostGames", recent.slice(0, 10));
+    setupHost();
+    onState(r.state);
+    watcher = B.watch(code, () => token, onState, onStatus);
+  }
+  function noKey(text) {
+    $("nk-code").textContent = code;
+    $("nk-player").href = "../?g=" + code;
+    if (text) { $("nk-msg").textContent = text; $("nk-msg").classList.remove("hidden"); }
+    show("v-nokey");
+  }
+  function onStatus(s, r) {
+    const el = $("live");
+    el.classList.remove("hidden", "on", "off");
+    if (s === "live") { el.classList.add("on"); el.textContent = "Live"; }
+    else if (s === "polling") { el.classList.add("off"); el.textContent = "Reconnecting"; }
+    else if (s === "ended") {
+      el.classList.add("hidden");
+      B.store.del(tokenKey(code));
+      code = null;
+      history.replaceState(null, "", location.pathname);
+      showCreate();
+      toast("That game has ended.");
+    }
+  }
+
+  // ================================================================ host view
+  function setupHost() {
+    show("v-host");
+    $("h-code").textContent = code;
+    $("h-url").textContent = B.joinDisplay();
+    $("b-screen").href = "../screen/?g=" + code;
+    $("qr-join-img").innerHTML = B.qrSvg(B.joinUrl(code));
+    $("qr-join-url").textContent = B.joinDisplay() + "  ·  " + code;
+    const hostLink = location.origin + location.pathname + "?g=" + code + "#k=" + token;
+    $("qr-host-img").innerHTML = B.qrSvg(hostLink);
+    $("b-copy-host").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(hostLink); toast("Host link copied."); }
+      catch (_) { prompt("Copy this host link:", hostLink); }
+    });
+    const toggle = (btn, panel, other, otherBtn) => {
+      btn.addEventListener("click", () => {
+        const open = $(panel).classList.toggle("hidden") === false;
+        btn.setAttribute("aria-expanded", String(open));
+        if (open) { $(other).classList.add("hidden"); $(otherBtn).setAttribute("aria-expanded", "false"); }
+      });
+    };
+    toggle($("b-qr"), "qr-join", "qr-host", "b-cohost");
+    toggle($("b-cohost"), "qr-host", "qr-join", "b-qr");
+    if (matchMedia("(pointer: coarse)").matches) $("kbd-hint").classList.add("hidden");
+  }
+
+  function onState(st) {
+    const before = state;
+    state = st;
+    d = B.derive(st, null);
+    playSounds(before, st);
+    render();
+  }
+
+  function playSounds(a, b) {
+    if (!soundOn || !a) return;
+    const ga = a.game, gb = b.game;
+    if (gb.phase === "answering" && (ga.phase !== "answering" || ga.floor_buzz_id !== gb.floor_buzz_id)) B.sounds.buzz();
+  }
+
+  const teamName = (id) => { const t = d.teams.get(id); return t ? t.name : "No team"; };
+  const teamColor = (id) => { const t = d.teams.get(id); return t ? t.color : "#888888"; };
+  const whoText = (b) => d.s.solo ? b.name : `${teamName(b.team_id)} — ${b.name}`;
+
+  function render() {
+    if (!state) return;
+    const g = d.g, s = d.s;
+    $("h-title").textContent = g.title;
+    document.title = `${g.code} · ${g.title} · Buzzer host`;
+    $("q-no").textContent = `Question ${g.question_no}`;
+    $("q-attempt").textContent = g.attempt > 1 ? `buzzers opened ${g.attempt} times` : "";
+    renderValue();
+    renderStatus();
+    renderActions();
+    renderOrder();
+    renderTeams();
+    renderSettings();
+    $("b-undo").disabled = !g.undo_label;
+    setHtml($("b-undo"), (g.undo_label ? "Undo: " + B.esc(g.undo_label) : "Undo") + " <kbd>U</kbd>");
+    $("b-skip").disabled = g.phase === "done";
+  }
+
+  function renderValue() {
+    if (document.activeElement && document.activeElement.id === "value-custom") return;   // host is typing
+    const g = d.g;
+    const presets = [100, 200, 300, 400, 500];
+    const custom = !presets.includes(g.value);
+    setHtml($("value-row"), `<span class="muted small">Worth</span>` +
+      presets.map((v) => `<button class="chip" type="button" data-value="${v}" aria-pressed="${g.value === v}">${v}</button>`).join("") +
+      `<input type="number" inputmode="numeric" id="value-custom" placeholder="other" aria-label="Other point value" value="${custom ? g.value : ""}">`);
+  }
+  $("value-row").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-value]");
+    if (b) act("value", { value: +b.dataset.value });
+  });
+  $("value-row").addEventListener("change", (e) => {
+    if (e.target.id === "value-custom" && e.target.value !== "") act("value", { value: Math.round(+e.target.value) });
+  });
+
+  function renderStatus() {
+    const g = d.g, box = $("status-box");
+    let big = "", sub = "", clock = "", bg = "", fg = "";
+    if (g.phase === "locked") { big = "Buzzers closed"; sub = "Read the question, then open the buzzers."; }
+    else if (g.phase === "open") {
+      if (d.buzzExpired) { big = "Time's up"; sub = "Nobody buzzed in."; }
+      else {
+        big = "Buzzers OPEN"; bg = "var(--good)"; fg = "var(--good-ink)";
+        const left = B.secsLeft(g.buzz_deadline);
+        if (left != null) clock = left;
+        const out = d.s.lockout === "player" ? d.lockedPlayers.size : d.lockedTeams.size;
+        if (out) sub = `${out} ${d.s.lockout === "player" ? (out === 1 ? "player" : "players") : (out === 1 ? "team" : "teams")} locked out`;
+      }
+    } else if (g.phase === "answering" && d.floor) {
+      big = d.s.solo ? d.floor.name : teamName(d.floor.team_id);
+      sub = d.s.solo ? "is answering" : `${d.floor.name} is answering`;
+      bg = teamColor(d.floor.team_id); fg = B.inkFor(bg);
+      const left = B.secsLeft(g.answer_deadline);
+      if (left != null) clock = left === 0 ? "Time!" : left;
+    } else if (g.phase === "done") {
+      if (d.correct) {
+        big = `${d.s.solo ? d.correct.name : teamName(d.correct.team_id)} got it!`;
+        sub = `+${g.value} points`;
+        bg = teamColor(d.correct.team_id); fg = B.inkFor(bg);
+      } else { big = "Nobody got it"; sub = "Question over."; }
+    }
+    box.style.background = bg;
+    box.style.color = fg;
+    setHtml(box, `<div class="big">${B.esc(big)}</div>` + (sub ? `<div class="sub">${B.esc(sub)}</div>` : "") +
+      (clock !== "" ? `<div class="clock">${B.esc(clock)}</div>` : ""));
+  }
+
+  function renderActions() {
+    const g = d.g, s = d.s;
+    let html = "";
+    if (g.phase === "locked") html = `<button class="good wide" data-act="open">Open buzzers <kbd>Space</kbd></button>`;
+    else if (g.phase === "open" && d.buzzExpired) html = `<button data-act="open">Open again</button><button class="primary" data-act="next">Next question <kbd>N</kbd></button>`;
+    else if (g.phase === "open") html = `<button class="wide" data-act="lock">Lock buzzers <kbd>Space</kbd></button>`;
+    else if (g.phase === "answering") html =
+      `<button class="good" data-act="correct">✓ Correct +${g.value} <kbd>C</kbd></button>` +
+      `<button class="bad" data-act="wrong">✗ Wrong${s.wrong_deducts ? " −" + g.value : ""} <kbd>W</kbd></button>`;
+    else if (g.phase === "done") html = `<button class="primary" data-act="next">Next question <kbd>N</kbd></button><button class="good" data-act="open">Next + open buzzers</button>`;
+    setHtml($("actions"), html);
+  }
+  $("actions").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b) doAction(b.dataset.act);
+  });
+
+  function doAction(a) {
+    const g = d.g;
+    B.unlockAudio();
+    if (a === "correct" || a === "wrong") {
+      if (g.phase !== "answering") return;
+      if (soundOn) (a === "correct" ? B.sounds.right : B.sounds.wrong)();
+      return act(a, { expect: g.floor_buzz_id });
+    }
+    if (a === "open" && soundOn) B.sounds.open();
+    return act(a, {});
+  }
+
+  async function act(action, args) {
+    if (busy) return null;
+    busy = true;
+    const r = await B.api.host(code, token, action, args || {});
+    busy = false;
+    if (!r.ok) {
+      if (r.error === "unauthorized") { B.store.del(tokenKey(code)); noKey(B.errorText(r)); return r; }
+      if (["stale", "nobody_answering", "answering", "not_open", "already_done"].includes(r.error)) watcher.refresh();
+      toast(B.errorText(r));
+      return r;
+    }
+    watcher.apply(r.state);
+    return r;
+  }
+
+  $("b-undo").addEventListener("click", () => act("undo"));
+  $("b-skip").addEventListener("click", () => act("skip"));
+  $("b-restart").addEventListener("click", () => {
+    if (confirm("Clear every buzz on this question and close the buzzers?")) act("restart");
+  });
+
+  function renderOrder() {
+    const list = d.buzzes;
+    $("order-empty").classList.toggle("hidden", list.length > 0);
+    let html = "", lastAttempt = null, first = null, pos = 0;
+    list.forEach((b) => {
+      if (b.attempt !== lastAttempt) {
+        if (lastAttempt !== null) html += `<li class="attempt">Buzzers reopened</li>`;
+        lastAttempt = b.attempt; first = b.ms; pos = 0;
+      }
+      pos++;
+      const isFloor = b.id === d.g.floor_buzz_id && d.g.phase === "answering";
+      const tag = b.result === "wrong" ? '<span class="tag out">wrong</span>' : b.result === "correct" ? '<span class="tag right">correct</span>' : isFloor ? '<span class="tag floor">answering</span>' : "";
+      html += `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}">
+        <span class="pos">#${pos}</span><span class="swatch" style="background:${teamColor(b.team_id)}"></span>
+        <span class="who">${B.esc(whoText(b))}</span>${tag}<span class="gap">${B.gapText(b.ms, first, pos === 1)}</span></li>`;
+    });
+    setHtml($("order"), html);
+  }
+
+  function renderTeams() {
+    const s = d.s, g = d.g;
+    $("teams-h").textContent = s.solo ? "Players" : "Teams";
+    $("b-add-team").classList.toggle("hidden", s.solo);
+    $("player-count").textContent = `${state.players.length} ${state.players.length === 1 ? "player" : "players"} joined`;
+    const now = B.serverNow();
+    const pchip = (p) => `<button type="button" class="pchip" data-player="${p.id}" title="Move or remove">
+      <span class="dot ${now - p.seen > 60000 ? "away" : ""}"></span>${B.esc(p.name)}</button>`;
+    if (!state.teams.length) {
+      setHtml($("teams"), `<p class="muted">${s.solo ? "Nobody has joined yet. Students join with the code above." : "No teams. Add one below."}</p>`);
+    } else {
+      setHtml($("teams"), state.teams.map((t) => {
+        const members = state.players.filter((p) => p.team_id === t.id);
+        const out = g.phase !== "done" && d.lockedTeams.has(t.id);
+        return `<div class="team-row ${out ? "out" : ""}" style="--c:${t.color}">
+          <div class="row nowrap">
+            <span class="tname grow">${B.esc(t.name)} ${out ? '<span class="tag out">locked out</span>' : ""}</span>
+            <button class="chip" type="button" data-score="${t.id}" data-delta="-${g.value}" aria-label="Take ${g.value} from ${B.esc(t.name)}">−${g.value}</button>
+            <span class="tscore">${t.score}</span>
+            <button class="chip" type="button" data-score="${t.id}" data-delta="${g.value}" aria-label="Give ${g.value} to ${B.esc(t.name)}">+${g.value}</button>
+            <button class="chip" type="button" data-team="${t.id}" aria-label="Edit ${B.esc(t.name)}">⋯</button>
+          </div>
+          ${s.solo ? "" : `<div class="players">${members.length ? members.map(pchip).join("") : '<span class="muted small">nobody yet</span>'}</div>`}
+        </div>`;
+      }).join(""));
+    }
+    const loose = state.players.filter((p) => !p.team_id);
+    $("no-team").classList.toggle("hidden", !loose.length || s.solo);
+    setHtml($("no-team"), loose.length ? `<p class="small muted" style="margin:.2rem 0">Not on a team (they'll be asked to pick one):</p><div class="players">${loose.map(pchip).join("")}</div>` : "");
+  }
+  $("v-host").addEventListener("click", (e) => {
+    const sc = e.target.closest("[data-score]");
+    if (sc) { act("score", { team_id: sc.dataset.score, delta: +sc.dataset.delta }); return; }
+    const tm = e.target.closest("[data-team]");
+    if (tm) { teamDialog(tm.dataset.team); return; }
+    const pl = e.target.closest("[data-player]");
+    if (pl) { playerDialog(pl.dataset.player); return; }
+  });
+  $("b-add-team").addEventListener("click", () => act("team_add", { name: "Team " + (state.teams.length + 1), color: B.PALETTE[state.teams.length % B.PALETTE.length] }));
+  $("b-reset-scores").addEventListener("click", () => { if (confirm("Set every score back to 0?")) act("reset_scores"); });
+
+  // ---------------------------------------------------------------- dialogs
+  const dlg = $("dlg");
+  function openDialog(html, wire) {
+    $("dlg-body").innerHTML = html;
+    wire($("dlg-body"));
+    dlg.showModal();
+  }
+  function teamDialog(id) {
+    const t = d.teams.get(id);
+    if (!t) return;
+    const solo = d.s.solo;
+    let color = t.color;
+    const p = solo ? state.players.find((x) => x.team_id === id) : null;
+    openDialog(`
+      <h2 style="margin-top:0">${B.esc(t.name)}</h2>
+      ${solo ? "" : `<label for="d-name">Team name</label><input id="d-name" type="text" maxlength="40" value="${B.esc(t.name)}">
+      <label>Color</label><div class="swatches">${B.PALETTE.map((c) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c === t.color}"></button>`).join("")}</div>`}
+      <label for="d-pts">Add or take away points</label>
+      <div class="row nowrap"><input id="d-pts" type="number" inputmode="numeric" placeholder="e.g. 50 or -50"><button type="button" id="d-apply">Apply</button></div>
+      <div class="row" style="margin-top:1.2rem">
+        ${solo ? (p ? `<button type="button" class="bad" id="d-remove-player">Remove ${B.esc(p.name)}</button>` : "") : `<button type="button" class="bad" id="d-remove">Delete team</button>`}
+        <span class="grow"></span>
+        <button value="cancel">Close</button>
+        ${solo ? "" : `<button type="button" class="primary" id="d-save">Save</button>`}
+      </div>`, (f) => {
+      f.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => {
+        color = b.dataset.c;
+        f.querySelectorAll("[data-c]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.c === color)));
+      }));
+      f.querySelector("#d-apply").addEventListener("click", async () => {
+        const v = Math.round(+f.querySelector("#d-pts").value);
+        if (!v) return;
+        await act("score", { team_id: id, delta: v });
+        dlg.close();
+      });
+      const save = f.querySelector("#d-save");
+      if (save) save.addEventListener("click", async () => {
+        await act("team_edit", { team_id: id, name: f.querySelector("#d-name").value, color });
+        dlg.close();
+      });
+      const rm = f.querySelector("#d-remove");
+      if (rm) rm.addEventListener("click", async () => {
+        if (!confirm(`Delete ${t.name}? Its players will be asked to pick another team, and its score is lost.`)) return;
+        await act("team_remove", { team_id: id });
+        dlg.close();
+      });
+      const rmp = f.querySelector("#d-remove-player");
+      if (rmp) rmp.addEventListener("click", async () => {
+        if (!confirm(`Remove ${p.name} from the game?`)) return;
+        await act("player_remove", { player_id: p.id });
+        dlg.close();
+      });
+    });
+  }
+  function playerDialog(id) {
+    const p = d.players.get(id);
+    if (!p) return;
+    openDialog(`
+      <h2 style="margin-top:0">${B.esc(p.name)}</h2>
+      <p class="muted" style="margin-top:0">On ${B.esc(teamName(p.team_id))}</p>
+      <label>Move to</label>
+      <div class="team-pick">${state.teams.filter((t) => t.id !== p.team_id).map((t) =>
+        `<button type="button" data-move="${t.id}" style="background:${t.color};border-color:${t.color};color:${B.inkFor(t.color)}">${B.esc(t.name)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:1.2rem">
+        <button type="button" class="bad" id="d-remove">Remove from game</button>
+        <span class="grow"></span>
+        <button value="cancel">Close</button>
+      </div>`, (f) => {
+      f.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", async () => {
+        await act("player_move", { player_id: id, team_id: b.dataset.move });
+        dlg.close();
+      }));
+      f.querySelector("#d-remove").addEventListener("click", async () => {
+        if (!confirm(`Remove ${p.name} from the game? They can join again with the code.`)) return;
+        await act("player_remove", { player_id: id });
+        dlg.close();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- settings
+  const SECS = [3, 5, 7, 10, 15, 20, 30, 45, 60];
+  const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${fmt ? fmt(v) : v}</option>`).join("");
+  let settingsKey = "";
+  function renderSettings() {
+    const s = d.s;
+    const key = JSON.stringify(s) + d.g.title + soundOn;
+    if (key === settingsKey) return;      // don't redraw under the host's fingers
+    settingsKey = key;
+    const secs = (cur) => opt(SECS.includes(cur) ? SECS : [...SECS, cur].sort((a, b) => a - b), cur, (v) => v + " s");
+    $("settings-body").innerHTML = `
+      <div class="set"><div class="what"><b>Answer clock</b><span>Starts when someone buzzes in.</span></div>
+        <input type="checkbox" data-set="answer_timer" ${s.answer_timer ? "checked" : ""} aria-label="Answer clock on">
+        <select data-set="answer_seconds" aria-label="Answer clock length">${secs(s.answer_seconds)}</select></div>
+      <div class="set"><div class="what"><b>Clock after a wrong answer</b><span>For the next team's try.</span></div>
+        <select data-set="second_seconds" aria-label="Clock after a wrong answer">${opt([0, ...SECS], s.second_seconds, (v) => v === 0 ? "Same as above" : v + " s")}</select></div>
+      <div class="set"><div class="what"><b>Time's up counts as wrong</b><span>Otherwise the clock just shows "Time!" and you decide.</span></div>
+        <input type="checkbox" data-set="timeout_wrong" ${s.timeout_wrong ? "checked" : ""} aria-label="Time's up counts as wrong"></div>
+      <div class="set"><div class="what"><b>Buzz-in clock</b><span>Buzzers close if nobody buzzes in time.</span></div>
+        <input type="checkbox" data-set="buzz_timer" ${s.buzz_timer ? "checked" : ""} aria-label="Buzz-in clock on">
+        <select data-set="buzz_seconds" aria-label="Buzz-in clock length">${secs(s.buzz_seconds)}</select></div>
+      <div class="set"><div class="what"><b>After a wrong answer</b></div>
+        <select data-set="after_wrong" aria-label="After a wrong answer">
+          <option value="reopen" ${s.after_wrong === "reopen" ? "selected" : ""}>Buzzers reopen for the others</option>
+          <option value="next" ${s.after_wrong === "next" ? "selected" : ""}>Next in line answers</option></select></div>
+      ${s.solo ? "" : `<div class="set"><div class="what"><b>A wrong answer locks out</b></div>
+        <select data-set="lockout" aria-label="A wrong answer locks out">
+          <option value="team" ${s.lockout === "team" ? "selected" : ""}>The whole team</option>
+          <option value="player" ${s.lockout === "player" ? "selected" : ""}>Just that player</option></select></div>`}
+      <div class="set"><div class="what"><b>Wrong answers lose points</b><span>Takes away the question's value.</span></div>
+        <input type="checkbox" data-set="wrong_deducts" ${s.wrong_deducts ? "checked" : ""} aria-label="Wrong answers lose points"></div>
+      <div class="set"><div class="what"><b>Penalty for buzzing early</b><span>Buzzing before you open the buzzers locks that phone briefly.</span></div>
+        <input type="checkbox" data-set="early_penalty" ${s.early_penalty ? "checked" : ""} aria-label="Penalty for buzzing early">
+        <select data-set="early_penalty_ms" aria-label="Penalty length">${opt([250, 500, 1000, 2000, 3000], s.early_penalty_ms, (v) => v / 1000 + " s")}</select></div>
+      <div class="set"><div class="what"><b>Sounds on this device</b></div>
+        <input type="checkbox" id="sound-on" ${soundOn ? "checked" : ""} aria-label="Sounds on this device"></div>
+      <div class="set"><div class="what"><b>Game name</b></div>
+        <input type="text" id="set-title" maxlength="80" value="${B.esc(d.g.title)}" style="flex:1 1 200px"></div>
+      <div class="set"><div class="what"><b>End the game</b><span>Deletes it and its player names now. Games left alone are deleted after 3 days.</span></div>
+        <button type="button" class="bad" id="b-end">End game</button></div>`;
+  }
+  $("settings-body").addEventListener("click", async (e) => {
+    if (e.target.id !== "b-end") return;
+    if (!confirm("End this game for everyone? Scores and player names are deleted.")) return;
+    const r = await B.api.host(code, token, "end");
+    if (!r.ok) { toast(B.errorText(r)); return; }
+    if (watcher) watcher.stop();
+    onStatus("ended");
+  });
+  $("settings-body").addEventListener("change", async (e) => {
+    const el = e.target;
+    if (el.id === "sound-on") { soundOn = el.checked; B.store.set("buzzer.hostSound", soundOn); if (soundOn) B.unlockAudio(); return; }
+    if (el.id === "set-title") { if (el.value.trim()) await act("settings", { title: el.value }); return; }
+    const k = el.dataset.set;
+    if (!k) return;
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (["answer_seconds", "second_seconds", "buzz_seconds", "early_penalty_ms"].includes(k)) v = +v;
+    const r = await act("settings", { settings: { [k]: v } });
+    if (r && r.ok) toast("Saved.");
+  });
+
+  // ---------------------------------------------------------------- keyboard
+  document.addEventListener("keydown", (e) => {
+    if (!state || $("v-host").classList.contains("hidden") || dlg.open) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey && e.key !== "z" || e.metaKey || e.altKey || e.repeat) return;
+    const g = d.g, k = e.key.toLowerCase();
+    let a = null;
+    if (k === " " || e.code === "Space") a = g.phase === "open" && !d.buzzExpired ? "lock" : (g.phase === "locked" || g.phase === "open" ? "open" : null);
+    else if (k === "c" || k === "arrowright") a = g.phase === "answering" ? "correct" : null;
+    else if (k === "w" || k === "x" || k === "arrowleft") a = g.phase === "answering" ? "wrong" : null;
+    else if (k === "n") a = "next";
+    else if (k === "s") a = g.phase !== "done" ? "skip" : null;
+    else if (k === "u" || (e.ctrlKey && k === "z")) a = g.undo_label ? "undo" : null;
+    if (!a) return;
+    e.preventDefault();
+    if (e.target.tagName === "BUTTON") e.target.blur();
+    doAction(a);
+  });
+  document.addEventListener("pointerdown", () => B.unlockAudio(), { once: true });
+
+  // ---------------------------------------------------------------- clocks
+  setInterval(() => {
+    if (!state || !d) return;
+    const g = state.game;
+    if (g.phase !== "open" && g.phase !== "answering") return;
+    d = B.derive(state, null);
+    renderStatus();
+    if (g.phase === "open" && d.buzzExpired) renderActions();
+    // time's-up sound, once per deadline
+    const dl = g.phase === "answering" ? g.answer_deadline : g.buzz_deadline;
+    if (dl && B.serverNow() > dl && soundDeadline !== dl) {
+      soundDeadline = dl;
+      if (soundOn) B.sounds.timeup();
+    }
+    // "time's up counts as wrong": this page marks it wrong (once per floor)
+    if (d.s.timeout_wrong && g.phase === "answering" && g.answer_deadline && B.serverNow() > g.answer_deadline + 400
+        && timeoutSentFor !== g.floor_buzz_id) {
+      timeoutSentFor = g.floor_buzz_id;
+      act("wrong", { expect: g.floor_buzz_id });
+    }
+  }, 200);
+
+  start();
+});
+</script>
+</body>
+</html>

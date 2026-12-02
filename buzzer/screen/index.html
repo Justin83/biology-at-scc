@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen · Buzzer · Biology at SCC</title>
+<meta name="description" content="Classroom screen for a buzzer review game.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="../buzzer.css">
+<link rel="icon" href="data:,">
+<script src="../config.js"></script>
+<script src="../vendor/supabase-js/supabase.js" defer></script>
+<script src="../vendor/qrcode-generator/qrcode.js" defer></script>
+<script src="../buzzer-api.js" defer></script>
+<style>
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  .screen { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2vh; padding: 1.6vh 2vw calc(1.6vh + 44px); }
+  .top { display: flex; align-items: center; gap: 1.5vw; }
+  .top .title { font-size: clamp(1.1rem, 2.6vw, 2.4rem); font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top .join { text-align: right; font-size: clamp(.9rem, 1.6vw, 1.5rem); line-height: 1.2; }
+  .top .join b { font-size: 1.6em; letter-spacing: .12em; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .top .mini-qr { width: clamp(64px, 8vw, 130px); }
+  .middle { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 2vw; min-height: 0; }
+  .stage {
+    border-radius: 2.2vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 2vh 2vw; background: var(--card-bg); border: 1px solid var(--border); min-height: 0;
+  }
+  .stage .kicker { font-size: clamp(1rem, 2.2vw, 2.2rem); font-weight: 700; opacity: .85; }
+  .stage .headline { font-size: clamp(2.2rem, 7.5vw, 8rem); font-weight: 900; line-height: 1.02; overflow-wrap: anywhere; }
+  .stage .detail { font-size: clamp(1rem, 2.6vw, 2.6rem); font-weight: 700; margin-top: 1vh; }
+  .stage .clock { font-size: clamp(3rem, 11vw, 11rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 1vh; }
+  .stage .outs { margin-top: 1.5vh; font-size: clamp(.9rem, 1.8vw, 1.8rem); }
+  .stage.join-big { flex-direction: row; gap: 4vw; }
+  .stage.join-big .qr { width: min(40vh, 30vw); }
+  .side { display: flex; flex-direction: column; min-height: 0; }
+  .side h2 { margin: 0 0 1vh; font-size: clamp(1rem, 1.8vw, 1.8rem); }
+  .side ol.order li { font-size: clamp(1rem, 2vw, 2rem); padding: .8vh .4vw; }
+  .side ol.order .swatch { width: .8em; height: .8em; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1vw; }
+  .board .score { border-left: 1.2vw solid var(--c); padding: 1vh 1vw; }
+  .board .score .name { font-size: clamp(.9rem, 1.7vw, 1.8rem); }
+  .board .score .pts { font-size: clamp(1.6rem, 4vw, 4.2rem); line-height: 1.05; }
+  .board .score.lead .pts::after { content: " ★"; color: #e0a100; font-size: .6em; vertical-align: middle; }
+  .board .score.out { opacity: .55; }
+  .corner { position: fixed; right: 1vw; bottom: 1vh; display: flex; gap: .4rem; opacity: .35; transition: opacity .2s; }
+  .corner:hover, .corner:focus-within { opacity: 1; }
+  #sound-banner { position: fixed; left: 50%; top: 1.5vh; transform: translateX(-50%); z-index: 5; }
+  @media (max-aspect-ratio: 1/1) { .middle { grid-template-columns: 1fr; } .side { display: none; } }
+</style>
+</head>
+<body>
+<div id="pick" class="wrap hidden">
+  <h1>Classroom screen</h1>
+  <p class="lede">Type the game code from the host page.</p>
+  <form id="pick-form"><input id="pick-code" class="code" type="text" maxlength="4" autocapitalize="characters" spellcheck="false" aria-label="Game code" placeholder="CODE">
+  <button class="primary big full" style="margin-top:.8rem">Show</button></form>
+  <div id="pick-msg" class="msg err hidden"></div>
+</div>
+
+<div id="screen" class="screen hidden">
+  <div class="top">
+    <div class="title" id="title"></div>
+    <div class="join">Join at <span id="join-url"></span><br>code <b id="code"></b></div>
+    <div class="mini-qr qr" id="mini-qr"></div>
+  </div>
+  <div class="middle">
+    <div class="stage" id="stage" aria-live="polite"></div>
+    <div class="side card">
+      <h2>Buzz order</h2>
+      <ol class="order" id="order"></ol>
+    </div>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+
+<button id="sound-banner" class="primary hidden" type="button">Click to turn on sound</button>
+<div class="corner">
+  <button class="chip" type="button" id="b-join">Join info <kbd>J</kbd></button>
+  <button class="chip" type="button" id="b-full">Full screen <kbd>F</kbd></button>
+  <button class="chip" type="button" id="theme">Dark mode</button>
+  <span id="live" class="live-dot hidden">Connecting</span>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const B = window.Buzzer;
+  const $ = (id) => document.getElementById(id);
+  B.initTheme($("theme"));
+
+  const code = B.cleanCode(new URLSearchParams(location.search).get("g"));
+  let state = null, d = null, prevState = null;
+  let showJoin = null;           // null = automatic (big join panel before the first question starts)
+  let soundOn = false, soundDeadline = null;
+  let gameOver = false;
+
+  $("pick-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const c = B.cleanCode($("pick-code").value);
+    if (c.length === 4) location.search = "?g=" + c;
+  });
+
+  async function start() {
+    if (!code) { $("pick").classList.remove("hidden"); $("pick-code").focus(); return; }
+    const r = await B.api.state(code, null);
+    if (!r.ok) {
+      $("pick").classList.remove("hidden");
+      $("pick-code").value = code;
+      $("pick-msg").textContent = B.errorText(r);
+      $("pick-msg").classList.remove("hidden");
+      return;
+    }
+    $("screen").classList.remove("hidden");
+    $("sound-banner").classList.remove("hidden");
+    $("code").textContent = code;
+    $("join-url").textContent = B.joinDisplay();
+    $("mini-qr").innerHTML = B.qrSvg(B.joinUrl(code));
+    onState(r);
+    B.watch(code, null, onState, onStatus);
+  }
+
+  function onStatus(s) {
+    const el = $("live");
+    el.classList.remove("hidden", "on", "off");
+    if (s === "live") { el.classList.add("on"); el.textContent = "Live"; }
+    else if (s === "polling") { el.classList.add("off"); el.textContent = "Reconnecting"; }
+    else if (s === "ended") {
+      el.classList.add("hidden");
+      gameOver = true;
+      const st = $("stage");
+      st.className = "stage";
+      st.style.background = "";
+      st.style.color = "";
+      st.innerHTML = `<div class="headline">Game over</div><div class="detail">Thanks for playing!</div>`;
+    }
+  }
+
+  function onState(st) {
+    prevState = state;
+    state = st;
+    d = B.derive(st, null);
+    sounds(prevState, st);
+    render();
+  }
+
+  function sounds(a, b) {
+    if (!soundOn || !a) return;
+    const ga = a.game, gb = b.game;
+    if (gb.phase === "open" && ga.phase === "locked") B.sounds.open();
+    if (gb.phase === "answering" && (ga.phase !== "answering" || ga.floor_buzz_id !== gb.floor_buzz_id)) B.sounds.buzz();
+    const before = new Map(a.buzzes.map((x) => [x.id, x.result]));
+    b.buzzes.forEach((x) => {
+      if (x.result && before.has(x.id) && before.get(x.id) !== x.result) (x.result === "correct" ? B.sounds.right : B.sounds.wrong)();
+    });
+  }
+
+  const teamName = (id) => { const t = d.teams.get(id); return t ? t.name : ""; };
+  const teamColor = (id) => { const t = d.teams.get(id); return t ? t.color : "#888888"; };
+
+  function render() {
+    if (!state || gameOver) return;
+    const g = d.g, s = d.s;
+    $("title").textContent = g.title;
+    document.title = `${g.title} · Buzzer screen`;
+    const notStarted = g.question_no === 1 && g.attempt === 0 && g.phase === "locked" && !d.buzzes.length;
+    const bigJoin = showJoin === null ? notStarted : showJoin;
+    renderStage(bigJoin);
+    renderOrder();
+    renderBoard();
+  }
+
+  function renderStage(bigJoin) {
+    const g = d.g, s = d.s, el = $("stage");
+    el.className = "stage";
+    el.style.background = "";
+    el.style.color = "";
+    if (bigJoin) {
+      el.classList.add("join-big");
+      el.innerHTML = `<div class="qr">${B.qrSvg(B.joinUrl(g.code))}</div>
+        <div><div class="kicker">Join the game</div><div class="detail">${B.esc(B.joinDisplay())}</div>
+        <div class="headline mono">${B.esc(g.code)}</div><div class="detail">${state.players.length} joined</div></div>`;
+      return;
+    }
+    let kicker = `Question ${g.question_no} · ${g.value} points`, headline = "", detail = "", clock = "", bg = "", fg = "";
+    if (g.phase === "locked") { headline = "Get ready…"; }
+    else if (g.phase === "open") {
+      if (d.buzzExpired) { headline = "Time's up"; detail = "Nobody buzzed in"; }
+      else {
+        headline = "BUZZ NOW!"; bg = "var(--good)"; fg = "var(--good-ink)";
+        const left = B.secsLeft(g.buzz_deadline);
+        if (left != null) clock = left;
+      }
+    } else if (g.phase === "answering" && d.floor) {
+      headline = s.solo ? d.floor.name : teamName(d.floor.team_id);
+      detail = s.solo ? "" : d.floor.name;
+      bg = teamColor(d.floor.team_id); fg = B.inkFor(bg);
+      const left = B.secsLeft(g.answer_deadline);
+      if (left != null) clock = left === 0 ? "Time!" : left;
+    } else if (g.phase === "done") {
+      if (d.correct) {
+        headline = `${s.solo ? d.correct.name : teamName(d.correct.team_id)} got it!`;
+        detail = `+${g.value}`;
+        bg = teamColor(d.correct.team_id); fg = B.inkFor(bg);
+      } else { headline = "Nobody got it"; }
+    }
+    const outs = s.lockout === "player"
+      ? [...d.lockedPlayers].map((id) => (d.players.get(id) || {}).name).filter(Boolean)
+      : [...d.lockedTeams].map(teamName).filter(Boolean);
+    el.style.background = bg;
+    el.style.color = fg;
+    el.innerHTML = `<div class="kicker">${B.esc(kicker)}</div><div class="headline">${B.esc(headline)}</div>` +
+      (detail ? `<div class="detail">${B.esc(detail)}</div>` : "") +
+      (clock !== "" ? `<div class="clock">${B.esc(clock)}</div>` : "") +
+      (outs.length && g.phase !== "done" ? `<div class="outs">Locked out: ${B.esc(outs.join(", "))}</div>` : "");
+  }
+
+  function renderOrder() {
+    const list = d.attemptBuzzes.length ? d.attemptBuzzes : d.buzzes.filter((b) => b.attempt === Math.max(0, ...d.buzzes.map((x) => x.attempt)));
+    const first = list.length ? list[0].ms : 0;
+    $("order").innerHTML = list.slice(0, 8).map((b, i) => {
+      const who = d.s.solo ? B.esc(b.name) : `${B.esc(teamName(b.team_id))} <span class="muted">${B.esc(b.name)}</span>`;
+      const isFloor = b.id === d.g.floor_buzz_id && d.g.phase === "answering";
+      return `<li class="${isFloor ? "is-floor" : ""} ${b.result === "wrong" ? "is-wrong" : ""}"><span class="pos">#${i + 1}</span>
+        <span class="swatch" style="background:${teamColor(b.team_id)}"></span><span class="who">${who}</span>
+        <span class="gap">${B.gapText(b.ms, first, i === 0)}</span></li>`;
+    }).join("") || `<li class="muted">No buzzes yet</li>`;
+  }
+
+  function renderBoard() {
+    const teams = state.teams;
+    const top = Math.max(...teams.map((t) => t.score));
+    const many = teams.length > 8;
+    const shown = many ? [...teams].sort((a, b) => b.score - a.score).slice(0, 8) : teams;
+    $("board").innerHTML = shown.map((t) => {
+      const out = d.g.phase !== "done" && d.lockedTeams.has(t.id);
+      return `<div class="score ${t.score === top && top > 0 ? "lead" : ""} ${out ? "out" : ""}" style="--c:${t.color}">
+        <div class="name">${B.esc(t.name)}</div><div class="pts">${t.score}</div></div>`;
+    }).join("");
+  }
+
+  // clocks
+  setInterval(() => {
+    if (!state || gameOver) return;
+    const g = state.game;
+    if (g.phase !== "open" && g.phase !== "answering") return;
+    d = B.derive(state, null);
+    renderStage(showJoin === true);
+    const dl = g.phase === "answering" ? g.answer_deadline : g.buzz_deadline;
+    if (dl && B.serverNow() > dl && soundDeadline !== dl) { soundDeadline = dl; if (soundOn) B.sounds.timeup(); }
+  }, 200);
+
+  // controls
+  $("sound-banner").addEventListener("click", () => {
+    soundOn = B.unlockAudio();
+    $("sound-banner").classList.add("hidden");
+    if (soundOn) B.sounds.open();
+  });
+  const toggleJoin = () => {
+    if (!state) return;
+    const g = state.game;
+    const auto = g.question_no === 1 && g.attempt === 0 && g.phase === "locked" && !state.buzzes.length;
+    showJoin = !(showJoin === null ? auto : showJoin);
+    render();
+  };
+  const toggleFull = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  };
+  $("b-join").addEventListener("click", toggleJoin);
+  $("b-full").addEventListener("click", toggleFull);
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "j" || e.key === "J") toggleJoin();
+    if (e.key === "f" || e.key === "F") toggleFull();
+  });
+
+  start();
+});
+</script>
+</body>
+</html>
