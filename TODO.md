@@ -77,3 +77,5 @@ closed on 2026-11-10: 25 readings, 3 groups with PINs and names, kept as the Fal
 ## Done
 
 - 2026-11-10: BIO 151 Fall 2026 chlorophyll lab closed; Labs page says so.
+- 2026-12-06: BIO 151 Genetic Screening Lab briefing (`labs/bio151-gel/`): the game plan
+  and the lab floor map, recreated from Justin's drawing.
