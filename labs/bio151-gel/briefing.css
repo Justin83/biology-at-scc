@@ -84,29 +84,39 @@
 .phase-lede { margin: -.3rem 0 .6rem; color: var(--muted); font-size: .95rem; }
 
 .plan {
-  --when-w: 4.4rem;      /* minute-label column */
-  --rail-w: 2.1rem;      /* column the dot and line sit in */
-  --dot: 14px;
-  --line: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  /* The rail is laid out in whole pixels, all from one center line (--rail-x), so the dots
+     and the line stay crisp and lined up on every phone. Keep --dot and --line-w even. */
+  --when-w: 70px;                                       /* minute-label column */
+  --rail-w: 34px;                                       /* column the dot and line sit in */
+  --rail-x: calc(var(--when-w) + var(--rail-w) / 2);    /* center of the line: 87px */
+  --dot: 16px;
+  --line-w: 2px;
+  --row-h: 24px;                                        /* first line of a stage: minute label and title */
+  --dot-y: calc(var(--row-h) / 2);                      /* the dot sits on that line's center */
+  --line: color-mix(in srgb, var(--accent) 40%, var(--bg));
   list-style: none; margin: 0; padding: 0;
 }
 .stage {
   position: relative; display: grid; grid-template-columns: var(--when-w) 1fr;
-  column-gap: var(--rail-w); padding-bottom: 1.05rem;
+  column-gap: var(--rail-w); padding-bottom: 1.1rem;
 }
 .stage:last-child { padding-bottom: 0; }
-/* the dot */
+/* lab.css's "* { box-sizing: border-box }" doesn't reach ::before/::after, so set it here:
+   without it the dot's border makes it bigger than --dot and pushes it off the line. */
+.stage::before, .stage::after { content: ""; position: absolute; box-sizing: border-box; }
+/* the dot, on top of the line, with a thin white ring that leaves a small gap where they meet */
 .stage::before {
-  content: ""; position: absolute; top: .42rem;
-  left: calc(var(--when-w) + var(--rail-w) / 2 - var(--dot) / 2);
+  z-index: 1;
+  left: calc(var(--rail-x) - var(--dot) / 2); top: calc(var(--dot-y) - var(--dot) / 2);
   width: var(--dot); height: var(--dot); border-radius: 50%;
   background: var(--bg); border: 3px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
 }
-/* the line down to the next dot */
+/* the line, from this dot's center to the next one's (the dots cover its ends) */
 .stage::after {
-  content: ""; position: absolute; top: calc(.42rem + var(--dot)); bottom: -.42rem;
-  left: calc(var(--when-w) + var(--rail-w) / 2 - 1.5px);
-  width: 3px; background: var(--line);
+  left: calc(var(--rail-x) - var(--line-w) / 2); width: var(--line-w);
+  top: var(--dot-y); bottom: calc(-1 * var(--dot-y));
+  border-radius: 1px; background: var(--line);
 }
 .stage:last-child::after { display: none; }
 
@@ -114,16 +124,19 @@
 .when { margin: 0; text-align: right; color: var(--muted); font-size: .78rem; line-height: 1.15; }
 .when b {
   display: block; color: var(--accent); font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
+  line-height: var(--row-h); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
 .what { min-width: 0; }
-.what h4 { margin: 0; font-size: 1.05rem; line-height: 1.35; padding-top: .12rem; }
+.what h4 { margin: 0; font-size: 1.05rem; line-height: var(--row-h); }
 .what ul { margin: .25rem 0 0; padding-left: 1.1rem; }
 .what li { margin: .1rem 0; }
 
 /* stages where teammates work at the same time */
-.stage.together::before { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+.stage.together::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--accent) 35%, var(--bg));
+}
 .same-time {
   display: inline-block; margin-left: .3rem; padding: .05rem .5rem; border-radius: 999px; vertical-align: .12em;
   background: color-mix(in srgb, var(--accent) 12%, var(--bg)); color: var(--accent);
