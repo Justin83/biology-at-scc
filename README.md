@@ -26,6 +26,7 @@ The site is organized into recurring showcases:
 ├── posters-presentations/              # Posters & presentations
 ├── archive/                            # Archive of past work
 ├── labs/                               # Live classroom tools and lab-day briefings (BIO 151)
+├── buzzer/                             # Game-show buzzers for class review games
 ├── research/freshwater/                # Freshwater Ecology & Watershed Research portal
 ├── tools/freshwater-portal/            # Portal generator, link checker, DOI verifier (Node, no deps)
 └── docs/                               # Project documentation (docs/bio151-live-lab/, docs/freshwater-portal/)
@@ -44,8 +45,16 @@ group number; student names are visible only with the instructor key).
 See `docs/bio151-live-lab/README.md` for architecture, URLs and operations.
 
 `labs/bio151-gel/` is a read-only student briefing for the BIO 151 Genetic
-Screening Lab (team roles, itinerary, lab map), sent to students as a link by
+Screening Lab (team roles, timeline, lab map), sent to students as a link by
 text message. Plain HTML and CSS, no database. See `docs/bio151-gel/README.md`.
+
+## Buzzer
+
+`buzzer/` is a game-show buzzer for class review games: students buzz in from their phones
+at `biologyatscc.com/buzzer`, the instructor runs the game from `buzzer/host/` (teams,
+timers, lockouts after a wrong answer, scores, undo), and `buzzer/screen/` is the classroom
+display. Same Supabase pattern as the live lab, plus Realtime broadcasts for instant updates.
+See `docs/buzzer/README.md`.
 
 ## Freshwater research portal
 
@@ -66,6 +75,26 @@ step — the repository is plain static HTML/CSS.
 The domain `biologyatscc.com` is on Cloudflare DNS and points at GitHub Pages.
 The Math & Science Club is at `biologyatscc.com/msclub`. The DNS records and the
 GitHub setting are in `docs/DOMAIN.md`.
+
+## Search engines
+
+The whole site is **kept out of search engines** for now (Justin's call, 2026-11-16, after
+the club schedule showed up on Bing). It may go public one day.
+
+- Every HTML page has `<meta name="robots" content="noindex, nofollow">` right after its
+  viewport tag. New pages need it too; `node tools/check-noindex.mjs` fails if any page
+  is missing it.
+- `robots.txt` blocks only the files that can't carry that tag (PDFs and pictures). The
+  pages themselves stay crawlable on purpose: a search engine has to read a page to see the
+  tag, and a page blocked by `robots.txt` that is already listed would stay listed.
+- Pages already in Bing or Google drop out as they are recrawled, usually within days to a
+  few weeks. Removal requests in Bing Webmaster Tools and Google Search Console are faster,
+  but need the domain verified there first.
+- This hides the site from searches only. Anyone with a link or the QR code can still open
+  every page.
+
+**To make the site public:** remove the robots meta tag from the pages that should be
+listed, empty `robots.txt` (or delete it), and update `tools/check-noindex.mjs` to match.
 
 ## License
 

@@ -47,7 +47,11 @@
             note: "Note", notePh: "e.g., I can stay late", slot: "Shift or role" },
     going: { button: "Sign up to go", list: "Who's going", form: "Sign up to go", slots: "Choose one",
              item: false, unit: "spots", none: "Going", done: "You're on the list. Thanks!", label: "Who's going (trips)", short: "who's going",
-             note: "Note", notePh: "e.g., I need a ride", slot: "List" }
+             note: "Note", notePh: "e.g., I need a ride", slot: "List" },
+    // sql/011: one "Playing" list, names only, like "going"
+    santa: { button: "Sign up for Dirty Santa", list: "Who's playing", form: "Sign up for Dirty Santa", slots: "Choose one",
+             item: false, unit: "players", none: "Playing", done: "You're signed up for Dirty Santa. Thanks!", label: "Dirty Santa (gift exchange)", short: "Dirty Santa",
+             note: "Note", notePh: "e.g., I might be a little late", slot: "List" }
   };
   // How many people have signed up: one person who brings two dishes (or takes two
   // shifts) counts once. Names are compared ignoring case, punctuation and spacing.
@@ -67,8 +71,12 @@
   }
   function signupKind(e) { return e && SIGNUP[e.signup_kind] ? e.signup_kind : "food"; }
   function signupSpec(e) { return SIGNUP[signupKind(e)]; }
+  // Has an officer left this event's sign-up open? (events.signup_open, sql/010; open by
+  // default, and open when the database doesn't say). The site-wide switch is separate.
+  function signupOpen(e) { return !!e && e.signup_open !== false; }
   var ERRORS = {
     signups_closed: "Sign-up is closed right now. Ask a club officer.",
+    signup_closed: "Sign-up for this event is closed. Ask a club officer.",
     no_signup: "Sign-up is not set up for this event.",
     event_past: "This event has already happened, so sign-up is closed.",
     no_name: "Enter your name.",
@@ -210,7 +218,8 @@
       return v;
     } catch (e) { return null; } // storage blocked: this browser isn't counted
   }
-  // "home", "signup", "officers" or "events/<page>"; null for the QR poster and anything else
+  // "home", "schedule", "event", "signup", "officers" or "events/<page>"; null for the QR
+  // poster and anything else
   function pageKey() {
     var m = /\/msclub\/(.*)$/.exec(location.pathname);
     if (!m) return null;
@@ -227,7 +236,7 @@
 
   window.Club = {
     config: CONFIG, live: live, isLocal: function () { return !!localApi; }, rpc: rpc, errorText: errorText,
-    KINDS: KINDS, SIGNUP: SIGNUP, signupKind: signupKind, signupSpec: signupSpec, peopleCount: peopleCount, signupCount: signupCount, todayISO: todayISO, parts: parts, longDate: longDate, shortDate: shortDate, monthKey: monthKey,
+    KINDS: KINDS, SIGNUP: SIGNUP, signupKind: signupKind, signupSpec: signupSpec, signupOpen: signupOpen, peopleCount: peopleCount, signupCount: signupCount, todayISO: todayISO, parts: parts, longDate: longDate, shortDate: shortDate, monthKey: monthKey,
     monthLabel: monthLabel, timeLabel: timeLabel, dateLabel: dateLabel, clock: clock,
     relDays: relDays, isPast: isPast, esc: esc, load: load, upcoming: upcoming, nextGathering: nextGathering, MON: MON, DOW: DOW,
     loadFlyers: loadFlyers, flyerCurrent: flyerCurrent, flyerOnHome: flyerOnHome, plainDate: plainDate, pageUrl: pageUrl

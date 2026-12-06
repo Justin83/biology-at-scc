@@ -3,67 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Event Sign-Up · Math &amp; Science Club · Biology at SCC</title>
-<meta name="description" content="Sign up for Math &amp; Science Club meetings and events at Somerset Community College, and see who is already bringing what. Works on any phone or computer, no account needed.">
+<meta name="description" content="Sign up to bring food or help at a club event.">
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../assets/club.css">
+<script src="../assets/theme.js"></script>
 </head>
-<body class="club" data-club-root="../">
+<body class="club is-loading" data-club-root="../" data-page="signup">
 <a class="skip-link" href="#main">Skip to main content</a>
-<header class="club-back-bar">
-  <div class="wrap">
-    <a class="club-back" href="../../index.html"><span aria-hidden="true">&larr;</span> Back to Biology at SCC</a>
-  </div>
-</header>
-<div class="club-bar">
+<div class="club-bar" role="banner">
   <div class="wrap">
     <a class="club-bar-name" href="../"><img src="../assets/logo.svg" alt="" width="28" height="28">Math &amp; Science Club</a>
     <nav aria-label="Club">
       <ul>
         <li><a href="../">Home</a></li>
-        <li><a href="./" aria-current="page">Event sign-up</a></li>
-        <li><a href="../#schedule">Schedule</a></li>
+        <li><a href="../schedule/">Schedule</a></li>
+        <li><a class="club-nav-officer" href="../officers/"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>Officer tools</a></li>
+        <li><button type="button" class="club-theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false" hidden><svg class="club-icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="club-icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v2.5M12 20v2.5M1.5 12h2.5M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg></button></li>
       </ul>
     </nav>
-    <a class="club-bar-officer" href="../officers/"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>Officer tools</a>
   </div>
 </div>
 
 <main id="main">
-  <h1 class="visually-hidden">Event sign-up</h1>
-
-  <div id="su-status" role="status">
-    <noscript><div class="club-banner club-banner--warn"><p>This page needs JavaScript to load the sign-up list.</p></div></noscript>
+  <h1 class="visually-hidden" id="site-signup-h1">Event sign-up</h1>
+  <div id="site-status" role="status">
+    <noscript><div class="club-banner club-banner--warn"><p>This page needs JavaScript to load the sign-up form.</p></div></noscript>
   </div>
-
-  <div id="su-pick" hidden>
-    <fieldset class="club-pick" id="su-meetings" hidden>
-      <legend>Club meetings</legend>
-      <div class="club-pick-options" id="su-pick-options"></div>
-    </fieldset>
-    <fieldset class="club-pick" id="su-events" hidden>
-      <legend>Events and trips</legend>
-      <div class="club-pick-options" id="su-pick-events"></div>
-    </fieldset>
-  </div>
-
-  <section class="club-panel club-su-page" id="su-app" aria-label="Food sign-up" hidden></section>
-
+  <p class="site-signup-back" id="site-signup-back"></p>
+  <section class="club-panel club-su-page" id="site-signup" aria-label="Sign-up" hidden></section>
+  <div id="site-choose" hidden></div>
 </main>
-
 <footer class="club-footer">
   <div class="wrap club-footer-grid">
     <div class="club-footer-about">
       <p class="club-footer-name"><img src="../assets/logo.svg" alt="" width="44" height="44">Math &amp; Science Club</p>
-      <p>Somerset Community College</p>
-      <p>Part of <a href="../../index.html">Biology at SCC</a></p>
+      <p>This website lives with <a href="../../index.html">biologyatscc</a></p>
     </div>
     <nav class="club-footer-col" aria-label="Club pages">
       <h2 class="club-footer-title">Club</h2>
       <ul>
         <li><a href="../">Home</a></li>
-        <li><a href="../signup/">Event sign-up</a></li>
-        <li><a href="../#schedule">Schedule</a></li>
+        <li><a href="../schedule/">Schedule</a></li>
         <li><a href="../qr/">Display Website Invite Poster</a></li>
         <li><a href="../officers/">Officer tools</a></li>
       </ul>
@@ -75,11 +57,11 @@
     </div>
   </div>
   <div class="club-footer-base">
-    <div class="wrap"><p><strong>Not an official KCTCS website.</strong> Run by the Math &amp; Science Club at Somerset Community College.</p></div>
+    <div class="wrap"><p><strong>Not an official KCTCS website.</strong> Run by geeks and nerds.</p></div>
   </div>
 </footer>
 <script src="../assets/club.js" defer></script>
 <script src="../assets/signup-form.js" defer></script>
-<script src="../assets/signup.js" defer></script>
+<script src="../assets/site.js" defer></script>
 </body>
 </html>

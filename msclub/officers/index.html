@@ -5,28 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Officer Tools · Math &amp; Science Club · Biology at SCC</title>
-<meta name="description" content="For Math &amp; Science Club officers: change event dates, add or cancel events, set up the food sign-up and remove sign-ups. Requires the officer code.">
+<meta name="description" content="For Math &amp; Science Club officers.">
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../assets/club.css">
+<script src="../assets/theme.js"></script>
 </head>
 <body class="club" data-club-root="../">
 <a class="skip-link" href="#main">Skip to main content</a>
-<header class="club-back-bar">
-  <div class="wrap">
-    <a class="club-back" href="../../index.html"><span aria-hidden="true">&larr;</span> Back to Biology at SCC</a>
-  </div>
-</header>
-<div class="club-bar">
+<div class="club-bar" role="banner">
   <div class="wrap">
     <a class="club-bar-name" href="../"><img src="../assets/logo.svg" alt="" width="28" height="28">Math &amp; Science Club</a>
     <nav aria-label="Club">
       <ul>
         <li><a href="../">Home</a></li>
-        <li><a href="../signup/">Event sign-up</a></li>
-        <li><a href="../#schedule">Schedule</a></li>
+        <li><a href="../schedule/">Schedule</a></li>
+        <li><a class="club-nav-officer" href="../officers/" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>Officer tools</a></li>
+        <li><button type="button" class="club-theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false" hidden><svg class="club-icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="club-icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v2.5M12 20v2.5M1.5 12h2.5M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg></button></li>
       </ul>
     </nav>
-    <a class="club-bar-officer" href="./" aria-current="page"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>Officer tools</a>
   </div>
 </div>
 
@@ -46,7 +42,7 @@
       <div class="club-field">
         <label for="of-code">Officer code</label>
         <input id="of-code" type="password" autocomplete="current-password" aria-describedby="of-code-hint">
-        <p class="club-hint" id="of-code-hint">Ask the club adviser for the code. It is remembered only in this browser tab.</p>
+        <p class="club-hint" id="of-code-hint">Ask the club adviser for the code. It is remembered only in this browser tab, and the tools lock after 15 minutes without activity.</p>
       </div>
       <button type="submit" class="club-btn">Unlock</button>
       <p id="of-signin-msg" class="club-msg" role="status" aria-live="polite"></p>
@@ -55,17 +51,18 @@
 
   <div id="of-app" hidden>
     <section class="club-panel" aria-labelledby="of-state-title">
-      <h2 id="of-state-title">Food sign-up</h2>
+      <h2 id="of-state-title">Sign-up for all events</h2>
       <p id="of-open-text"></p>
       <div class="club-actions">
-        <button type="button" class="club-btn club-btn--ghost" id="of-toggle-open">Close food sign-up</button>
+        <button type="button" class="club-btn club-btn--ghost" id="of-toggle-open">Close all sign-up</button>
         <button type="button" class="club-btn club-btn--ghost" id="of-signout">Lock officer tools</button>
       </div>
     </section>
 
     <section aria-labelledby="of-events-title">
       <h2 id="of-events-title">Events</h2>
-      <p>Choose <strong>Edit</strong> to change a date, time or food theme, cancel an event, or set up its food sign-up.</p>
+      <p>Choose <strong>Edit</strong> to change a date, time or food theme, cancel an event, or set up its sign-up.
+        <strong>Close sign-up</strong> stops sign-ups for that one event (its list stays on the page); <strong>Open sign-up</strong> starts them again. Other events aren't affected.</p>
       <div class="club-actions"><button type="button" class="club-btn" id="of-add">Add an event</button></div>
       <p id="of-list-msg" class="club-msg" role="status" aria-live="polite"></p>
       <h3>Coming up</h3>
@@ -85,6 +82,19 @@
         <ul id="of-flyers-archive" class="club-flyer-list" aria-label="Archived flyers"></ul>
       </details>
     </section>
+
+    <!-- Placeholder (2026-11-19): a future connector or plug-in for AI assistants. Nothing
+         here connects to anything yet. -->
+    <details class="club-panel" id="of-ai">
+      <summary><strong>AI assistant connector</strong> <span class="club-chip">Coming soon</span></summary>
+      <p>A future connector will let anyone on the officer team run the club website from a chat with an AI assistant, such as a GPT in ChatGPT or a similar tool:</p>
+      <ul>
+        <li>generate flyers;</li>
+        <li>create, edit and delete events;</li>
+        <li>post new events.</li>
+      </ul>
+      <p class="club-hint">Not set up yet: nothing here connects to anything. Ask the club adviser when it's ready.</p>
+    </details>
 
     <details class="club-panel">
       <summary><strong>Change the officer code</strong></summary>
@@ -154,11 +164,14 @@
           <legend>Sign-up</legend>
           <div class="club-choice"><input type="checkbox" id="of-signup"><label for="of-signup">Members can sign up for this event</label></div>
           <div id="of-signup-setup">
+            <div class="club-choice"><input type="checkbox" id="of-signup-open" aria-describedby="of-signup-open-hint"><label for="of-signup-open">Sign-up is open</label></div>
+            <p class="club-hint" id="of-signup-open-hint">Untick to close it: the list stays on the page, but nobody can add or change a sign-up until it's opened again.</p>
             <div class="club-field"><label for="of-signup-kind">What do people sign up for?</label>
               <select id="of-signup-kind">
                 <option value="food">Bring food</option>
                 <option value="work">Work this event (volunteers)</option>
                 <option value="going">Who's going (trips)</option>
+                <option value="santa">Dirty Santa (gift exchange)</option>
               </select></div>
             <div class="club-field"><label for="of-signup-note">Note for people signing up <span class="club-hint">(optional)</span></label>
               <input id="of-signup-note" type="text" maxlength="300" placeholder="e.g., The club is providing pizza, so bring sides, desserts or drinks."></div>
@@ -191,15 +204,13 @@
   <div class="wrap club-footer-grid">
     <div class="club-footer-about">
       <p class="club-footer-name"><img src="../assets/logo.svg" alt="" width="44" height="44">Math &amp; Science Club</p>
-      <p>Somerset Community College</p>
-      <p>Part of <a href="../../index.html">Biology at SCC</a></p>
+      <p>This website lives with <a href="../../index.html">biologyatscc</a></p>
     </div>
     <nav class="club-footer-col" aria-label="Club pages">
       <h2 class="club-footer-title">Club</h2>
       <ul>
         <li><a href="../">Home</a></li>
-        <li><a href="../signup/">Event sign-up</a></li>
-        <li><a href="../#schedule">Schedule</a></li>
+        <li><a href="../schedule/">Schedule</a></li>
         <li><a href="../qr/">Display Website Invite Poster</a></li>
         <li><a href="../officers/">Officer tools</a></li>
       </ul>
@@ -211,7 +222,7 @@
     </div>
   </div>
   <div class="club-footer-base">
-    <div class="wrap"><p><strong>Not an official KCTCS website.</strong> Run by the Math &amp; Science Club at Somerset Community College.</p></div>
+    <div class="wrap"><p><strong>Not an official KCTCS website.</strong> Run by geeks and nerds.</p></div>
   </div>
 </footer>
 <script src="../assets/club.js" defer></script>

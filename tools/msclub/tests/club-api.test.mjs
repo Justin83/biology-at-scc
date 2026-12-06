@@ -1,4 +1,4 @@
-// Contract tests for the club API (msclub/sql/001_club.sql, 002, 003, 004, 005, 006, 007, 008).
+// Contract tests for the club API (msclub/sql/001_club.sql, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011).
 // Run against the local stand-in (never production), with "today" fixed so the seeded
 // Fall 2026 schedule has upcoming events:
 //   CLUB_TODAY=2026-11-05 node tools/msclub/local-api.mjs &
@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const API = (process.env.CLUB_API_URL || "http://127.0.0.1:8789").replace(/\/$/, "");
 const CODE = process.env.CLUB_OFFICER_CODE || "local-officer-code";
+const OVERRIDE = process.env.CLUB_OVERRIDE_CODE || "local-override-code";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 async function rpc(fn, args = {}) {
@@ -188,12 +189,114 @@ test("officers: add, edit, cancel and delete an event; set up categories; remove
   assert.equal((await events()).some((e) => e.id === add.id), false);
 });
 
+test("one event's sign-up opens and closes on its own (010); new events start open; the Holiday Party is a club meeting", async (t) => {
+  const PARTY = ["2026-12-03", "Math and Science Club Holiday Party"];
+  let party = await find(...PARTY);
+  const steam = (await events()).find((e) => e.page === "steam-day-2027");
+  // leave the shared test database as it was, even if an assertion fails part-way
+  t.after(async () => { await admin("set_event_signup_open", { id: party.id, open: true }); await admin("set_signups_open", { open: true }); });
+  assert.equal(party.kind, "meeting", "the Holiday Party carries the Club meeting pill");
+  assert.equal(party.signup_open, true, "every event starts open");
+  assert.equal(steam.signup_open, true, "STEAM Day stays open");
+  const r = await rpc("club_signup", { p_event_id: party.id, p_entry: { name: "Test O.", slot: "Playing" } });
+  assert.equal(r.ok, true);
+
+  assert.equal((await admin("set_event_signup_open", { id: party.id, open: false }, "nope")).error, "unauthorized");
+  assert.equal((await admin("set_event_signup_open", { id: party.id, open: false })).ok, true);
+  party = await find(...PARTY);
+  assert.equal(party.signup_open, false);
+  assert.equal(party.signups.some((x) => x.id === r.id), true, "a closed event's list stays on the page");
+  assert.equal((await rpc("club_signup", { p_event_id: party.id, p_entry: { name: "Test P.", slot: "Playing" } })).error, "signup_closed");
+  assert.equal((await rpc("club_signup_update", { p_id: r.id, p_token: r.token, p_entry: { note: "Running late" } })).error, "signup_closed");
+  // the other events are not affected
+  const v = await rpc("club_signup", { p_event_id: steam.id, p_entry: { name: "Test V.", slot: steam.slots[0]?.label } });
+  assert.equal(v.ok, true, "STEAM Day still takes sign-ups");
+  assert.equal((await rpc("club_signup_remove", { p_id: v.id, p_token: v.token })).ok, true);
+  // an officer's edit that doesn't send signup_open keeps it; the editor's box sets it
+  const { signup_open: _ignored, ...rest } = party;
+  assert.equal((await admin("save_event", { ...rest, theme: "Cookies" })).ok, true);
+  assert.equal((await find(...PARTY)).signup_open, false);
+  assert.equal((await admin("save_event", { ...rest, theme: null, signup_open: true })).ok, true);
+  party = await find(...PARTY);
+  assert.deepEqual([party.signup_open, party.theme], [true, null]);
+  assert.equal((await rpc("club_signup_update", { p_id: r.id, p_token: r.token, p_entry: { note: "On time" } })).ok, true);
+  // people can remove their own sign-up even while it's closed
+  assert.equal((await admin("set_event_signup_open", { id: party.id, open: false })).ok, true);
+  assert.equal((await rpc("club_signup_remove", { p_id: r.id, p_token: r.token })).ok, true);
+  assert.equal((await admin("set_event_signup_open", { id: party.id, open: true })).ok, true);
+  assert.equal((await admin("set_event_signup_open", { id: party.id })).error, "bad_value");
+  assert.equal((await admin("set_event_signup_open", { id: "00000000-0000-0000-0000-000000000000", open: true })).error, "not_found");
+  assert.equal((await admin("set_event_signup_open", { id: "not-a-uuid", open: true })).error, "bad_value");
+
+  // new events are open unless the editor says otherwise
+  const a1 = await admin("save_event", { starts_on: "2027-01-28", title: "Test Open By Default", kind: "meeting", signup_enabled: true });
+  const a2 = await admin("save_event", { starts_on: "2027-01-29", title: "Test Closed From The Start", kind: "campus-tour", signup_enabled: true,
+    signup_kind: "going", signup_open: false, slots: [{ label: "Going" }] });
+  assert.equal(a1.ok && a2.ok, true);
+  const all = await events();
+  assert.equal(all.find((e) => e.id === a1.id).signup_open, true);
+  assert.equal(all.find((e) => e.id === a2.id).signup_open, false);
+  assert.equal((await rpc("club_signup", { p_event_id: a2.id, p_entry: { name: "Test T." } })).error, "signup_closed");
+  // the site-wide switch still closes everything, an open event included
+  assert.equal((await admin("set_signups_open", { open: false })).ok, true);
+  assert.equal((await rpc("club_signup", { p_event_id: a1.id, p_entry: { name: "Test U.", item: "Chips" } })).error, "signups_closed");
+  assert.equal((await admin("set_signups_open", { open: true })).ok, true);
+  for (const a of [a1, a2]) assert.equal((await admin("delete_event", { id: a.id })).ok, true);
+});
+
+test("Dirty Santa (011): the Holiday Party's sign-up is names only, on one Playing list", async (t) => {
+  const PARTY = ["2026-12-03", "Math and Science Club Holiday Party"];
+  const party = await find(...PARTY);
+  assert.deepEqual([party.signup_kind, party.signup_enabled, party.signup_open, party.signup_note], ["santa", true, true, null]);
+  assert.deepEqual(party.slots, [{ label: "Playing", needed: null }]);
+  const nov = await find("2026-11-19", "Math and Science Club Meeting");
+  assert.equal(nov.signup_kind, "food", "the other events keep their sign-up");
+  const made = [];
+  t.after(async () => { for (const x of made) await rpc("club_signup_remove", { p_id: x.id, p_token: x.token }); });
+
+  const a = await rpc("club_signup", { p_event_id: party.id, p_entry: { name: "Santa A.", slot: "Playing", item: "Brownies", note: "a little late" } });
+  assert.equal(a.ok, true, "no item needed");
+  made.push(a);
+  const s = (await find(...PARTY)).signups.find((x) => x.id === a.id);
+  assert.deepEqual([s.name, s.slot, s.item, s.note], ["Santa A.", "Playing", "", "a little late"], "no item stored");
+  assert.equal((await rpc("club_signup", { p_event_id: party.id, p_entry: { name: "santa a.", slot: "Playing" } })).error, "duplicate", "one entry per person");
+  assert.equal((await rpc("club_signup", { p_event_id: party.id, p_entry: { slot: "Playing" } })).error, "no_name");
+  assert.equal((await rpc("club_signup", { p_event_id: party.id, p_entry: { name: "Santa B.", slot: "Food or drink", item: "Chips" } })).error, "bad_slot", "a food sign-up is refused");
+  assert.equal((await rpc("club_signup_update", { p_id: a.id, p_token: a.token, p_entry: { name: "Santa A. Smith" } })).ok, true);
+
+  // an officer can use it for another event, and a number of players closes the list
+  const add = await admin("save_event", { starts_on: "2027-04-16", title: "Test Gift Exchange", kind: "social", signup_enabled: true,
+    signup_kind: "santa", slots: [{ label: "Playing", needed: 1 }] });
+  assert.equal(add.ok, true);
+  assert.equal((await events()).find((e) => e.id === add.id).signup_kind, "santa");
+  assert.equal((await rpc("club_signup", { p_event_id: add.id, p_entry: { name: "Santa C.", slot: "Playing" } })).ok, true);
+  assert.equal((await rpc("club_signup", { p_event_id: add.id, p_entry: { name: "Santa D.", slot: "Playing" } })).error, "slot_full");
+  assert.equal((await admin("delete_event", { id: add.id })).ok, true);
+});
+
 test("changing the officer code", async () => {
   assert.equal((await admin("set_code", { new_code: "short" })).error, "code_too_short");
   assert.equal((await admin("set_code", { new_code: "temporary-code-1" })).ok, true);
   assert.equal((await admin("check")).error, "unauthorized");
   assert.equal((await admin("set_code", { new_code: CODE }, "temporary-code-1")).ok, true);
   assert.equal((await admin("check")).ok, true);
+});
+
+test("the adviser's override code works like the officer code and can't be changed from Officer tools", async () => {
+  assert.equal((await admin("check", {}, OVERRIDE)).ok, true, "unlocks Officer tools");
+  assert.equal((await rpc("club_stats", { p_code: OVERRIDE, p_visitor: null })).ok, true, "Site engagement too");
+  // a student changes the officer code: the old one stops working, the override doesn't
+  assert.equal((await admin("set_code", { new_code: "student-changed-it" })).ok, true);
+  assert.equal((await admin("check")).error, "unauthorized");
+  assert.equal((await admin("check", {}, OVERRIDE)).ok, true, "the override still works");
+  // set_code changes only the officer code, even when an officer tries to reuse the override
+  assert.equal((await admin("set_code", { new_code: "another-new-code" }, "student-changed-it")).ok, true);
+  assert.equal((await admin("check", {}, OVERRIDE)).ok, true, "officers can't change the override");
+  // the adviser uses the override to put the officer code back from the page
+  assert.equal((await admin("set_code", { new_code: CODE }, OVERRIDE)).ok, true);
+  assert.equal((await admin("check")).ok, true);
+  assert.equal((await admin("check", {}, "another-new-code")).error, "unauthorized");
+  assert.equal((await admin("check", {}, "")).error, "unauthorized", "an empty code never matches");
 });
 
 test("visit counter: anonymous, once per device, day and page; all traffic, officers included; totals only", async () => {

@@ -1,5 +1,9 @@
 /* Math & Science Club. Loaded after ../assets/style.css (site tokens: --bg, --fg,
-   --muted, --accent, --border, --card-bg; light and dark follow the system setting).
+   --muted, --accent, --border, --card-bg).
+   Light and dark follow the device setting, unless someone picks one with the sun / moon
+   button in the club bar (assets/theme.js sets <html data-theme="light|dark">). So every
+   dark rule here comes twice: under prefers-color-scheme (when no light choice was made)
+   and under [data-theme="dark"]. Keep the two copies the same.
    The club pages use SCC's blue and gold (from somerset.kctcs.edu: blue #00467f,
    dark blue #013057, gold #e7a614) instead of the biology site's green, so the site
    tokens are redefined on body.club below. Gold is for stripes, fills and focus rings,
@@ -15,7 +19,7 @@
   --club-on-accent: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --club-navy: #a9c8f5;
     --club-soft: #13233a;
     --club-warn-bg: #3a2b0c; --club-warn-fg: #ffd58a; --club-warn-bd: #6b5220;
@@ -25,11 +29,36 @@
     --club-on-accent: #10140c;
   }
 }
+:root[data-theme="dark"] {
+  --club-navy: #a9c8f5;
+  --club-soft: #13233a;
+  --club-warn-bg: #3a2b0c; --club-warn-fg: #ffd58a; --club-warn-bd: #6b5220;
+  --club-red-bg: #3b1714;  --club-red-fg: #ffb4ab; --club-red-bd: #6e2a24;
+  --club-blue-bg: #14294a; --club-blue-fg: #a9c8f5;
+  --club-purple-bg: #2d1f3d; --club-purple-fg: #dcc0ff;
+  --club-on-accent: #10140c;
+}
+/* form controls and scrollbars follow the chosen theme too */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
-/* SCC blue in place of the biology green: links, buttons, headings and borders */
-.club { --accent: #00467f; --fg: #14202e; --muted: #4c5a6b; --border: #d7dfe8; --card-bg: #f3f6fa; }
+/* SCC blue in place of the biology green: links, buttons, headings and borders. --bg is set
+   in light mode too, so a light choice wins over a dark device (style.css's :root). */
+.club { --accent: #00467f; --bg: #ffffff; --fg: #14202e; --muted: #4c5a6b; --border: #d7dfe8; --card-bg: #f3f6fa; }
 @media (prefers-color-scheme: dark) {
-  .club { --accent: #8cc4f2; --bg: #0e1520; --fg: #e8eef6; --muted: #a2b0c2; --border: #263447; --card-bg: #152131; }
+  :root:not([data-theme="light"]) .club { --accent: #8cc4f2; --bg: #0e1520; --fg: #e8eef6; --muted: #a2b0c2; --border: #263447; --card-bg: #152131; }
+}
+:root[data-theme="dark"] .club { --accent: #8cc4f2; --bg: #0e1520; --fg: #e8eef6; --muted: #a2b0c2; --border: #263447; --card-bg: #152131; }
+
+/* The footer stays put between pages: the page fills at least the window, so on a short
+   page (or while the schedule is still loading) the footer sits at the bottom of the window
+   instead of jumping up; and room for the scrollbar is always kept, so pages that scroll and
+   pages that don't line up the same. Screens only (print keeps its own layout). */
+@media screen {
+  html { scrollbar-gutter: stable; }
+  body.club { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  body.club > main { flex: 1 0 auto; width: 100%; }
+  body.club.is-loading > main { min-height: 100vh; } /* until site.js has filled the page */
 }
 
 /* the hidden attribute always wins over component display rules (buttons, rows) */
@@ -42,14 +71,10 @@
 .club nav a[aria-current="page"], .club nav a.is-active { color: var(--fg); font-weight: 600; }
 
 /* section bar */
-/* slim bar above the club bar: the way back to the main site */
-.club-back-bar .wrap { padding-top: 0.45rem; padding-bottom: 0.45rem; }
-.club-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; font-weight: 600; color: var(--accent); text-decoration: none; }
-.club-back:hover, .club-back:focus-visible { text-decoration: underline; }
 .club-bar { background: var(--club-soft); border-bottom: 3px solid var(--club-gold); }
 .club-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.2rem; padding-top: 0.7rem; padding-bottom: 0.7rem; }
 .club-bar-name { font-weight: 700; color: var(--fg); text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
-.club-bar-name img { width: 28px; height: 28px; border-radius: 6px; }
+.club-bar-name img { width: 28px; height: 28px; border-radius: 50%; } /* round, like the header and footer seals (logo.svg has a square background) */
 .club-bar ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; padding: 0; }
 .club-bar ul a { text-decoration: none; font-size: 0.95rem; }
 .club-bar ul a:hover { text-decoration: underline; }
@@ -130,16 +155,20 @@
 .club-bring-panel { background: var(--club-soft); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem 0.95rem 0.95rem; }
 .club-bring-panel > h2, .club-bring-panel > h3 { margin: 0 0 0.6rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
 .club-bring { display: grid; gap: 0.5rem; }
-.club-bring-cat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem 0.55rem; }
+.club-bring-cat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.2rem 0.75rem; }
 .club-bring-cat.is-empty { background: transparent; border-style: dashed; }
-.club-bring-panel .club-bring-cat > h3, .club-bring-panel .club-bring-cat > h4 { margin: 0; font-size: 1rem; line-height: 1.3; display: flex; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.75rem; flex-wrap: wrap; }
+.club-bring-panel .club-bring-cat > h3, .club-bring-panel .club-bring-cat > h4 { margin: 0; padding-top: 0.45rem; font-size: 1rem; line-height: 1.3; display: flex; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.75rem; flex-wrap: wrap; }
 .club-bring-cat > h3 span, .club-bring-cat > h4 span { font-weight: 600; color: var(--muted); font-size: 0.88rem; }
-.club-bring ul { list-style: none; margin: 0.35rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
-.club-bring-cat > ul:first-child { margin-top: 0; }
-.club-bring li { line-height: 1.35; overflow-wrap: anywhere; }
+/* one evenly spaced row per entry, with a line between rows; a long entry wraps under
+   itself (hanging indent), and a note sits underneath, smaller and indented */
+.club-bring ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.club-bring li { padding: 0.55rem 0; line-height: 1.35; overflow-wrap: anywhere; }
+.club-bring li + li { border-top: 1px solid var(--border); }
+.club-bring-line { display: block; padding-left: 1rem; text-indent: -1rem; }
+.club-bring-line .who { display: inline-block; text-indent: 0; }
 .club-bring li.is-mine .who { font-weight: 700; }
-.club-bring .note { color: var(--muted); font-size: 0.9rem; }
-.club-bring-none { margin: 0; color: var(--muted); }
+.club-bring .note { display: block; margin: 0.2rem 0 0 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic; line-height: 1.35; }
+.club-bring-none { margin: 0; padding: 0.35rem 0; color: var(--muted); }
 .club-bring .you { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
 .club-mine { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
 .club-mine li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); }
@@ -158,6 +187,7 @@
 .club-officer-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.55rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); }
 .club-officer-list li.is-past { opacity: 0.8; }
 .club-officer-list p { margin: 0; }
+.club-officer-list .club-officer-btns { margin: 0; gap: 0.4rem; }
 /* flyer library in Officer tools: a picture of each flyer with View or print and Download */
 .club-flyer-list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0.8rem; }
 .club-flyer-list > li { display: flex; gap: 1rem; align-items: flex-start; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); }
@@ -349,3 +379,75 @@ main.club-event-page { max-width: 48rem; }
 .club-stat-table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; font-size: 0.95rem; }
 .club-stat-table th, .club-stat-table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border); }
 .club-stat-table td:not(:first-child), .club-stat-table th:not(:first-child) { text-align: right; width: 6rem; }
+
+/* ------------------------------------------------------------ pages (site.js)
+   Home (Up next, then the next three events), Schedule (List and Cards), one page per
+   event, and the sign-up page. Adopted from the layout preview, November 2026. */
+/* Officer tools: a menu item right after Schedule (the footer keeps its link too) */
+.club-nav-officer { display: inline-flex; align-items: center; gap: 0.3rem; }
+.club-nav-officer svg { flex: none; }
+/* light / dark switch, right after Officer tools (assets/theme.js): a moon in light mode,
+   a sun in dark mode */
+.club-theme-toggle { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; margin: -0.25rem 0; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--accent); cursor: pointer; }
+.club-theme-toggle:hover { background: var(--club-blue-bg); }
+.club-theme-toggle svg { display: block; }
+.club-theme-toggle[aria-pressed="true"] .club-icon-moon,
+.club-theme-toggle:not([aria-pressed="true"]) .club-icon-sun { display: none; }
+
+/* Up next: the one place the next event shows on the home page, with its flyer beside it */
+.site-next { container-type: inline-size; }
+#site-next { display: grid; gap: 1rem; }
+@container (min-width: 620px) { #site-next.has-flyer { grid-template-columns: minmax(0, 1fr) 170px; align-items: start; } }
+#site-next .club-flyer { margin: 0 auto; }
+.site-next .club-next-date a { color: inherit; text-decoration: none; }
+.site-next .club-next-date a:hover { text-decoration: underline; }
+.site-next .club-hint a { font-weight: 700; }
+.site-more { margin: 1rem 0 0; font-weight: 700; }
+
+/* the event's own text, one line on cards and rows */
+.site-summary { margin: 0.35rem 0 0; font-size: 0.95rem; }
+.site-chip-open { background: #e3f3e8; color: #1d5c34; }
+.site-chip-recap { background: var(--club-purple-bg); color: var(--club-purple-fg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site-chip-open { background: #12301f; color: #a6e3bb; } }
+:root[data-theme="dark"] .site-chip-open { background: #12301f; color: #a6e3bb; }
+
+/* Schedule: filters and the Cards / List switch */
+.site-page-title { margin: 1.4rem 0 0.6rem; }
+.site-page-title + .club-fine { margin: 0 0 1.1rem; } /* the schedule's note, right under its title */
+.site-controls > .site-seg:last-child { margin-left: auto; } /* List / Cards stays on the right */
+.site-controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; justify-content: space-between; margin: 0 0 0.4rem; }
+.site-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 999px; padding: 3px; background: var(--card-bg); }
+.site-seg button { font: inherit; font-size: 0.9rem; font-weight: 700; min-height: 2.25rem; border: 0; background: transparent; color: var(--accent); padding: 0.25rem 0.85rem; border-radius: 999px; cursor: pointer; }
+.site-seg button[aria-pressed="true"] { background: var(--accent); color: var(--club-on-accent); }
+
+/* List view: one row per event, by date */
+.site-rows { display: flex; flex-direction: column; }
+.site-row { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: 0.35rem 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
+.site-row.is-cancelled .site-row-title { text-decoration: line-through; }
+.site-row-main { min-width: 0; }
+.site-row-title { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.site-row-title a { color: var(--fg); text-underline-offset: 3px; text-decoration-color: var(--border); }
+.site-row-title a:hover { text-decoration-color: currentColor; }
+.site-row .club-card-chips { margin: 0.2rem 0; }
+.site-row .club-card-meta { margin: 0; }
+.site-row-act { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; }
+@media (min-width: 760px) {
+  .site-row { grid-template-columns: 3.6rem minmax(0, 1fr) 15rem; align-items: center; }
+  .site-row-act { grid-column: 3; justify-content: flex-end; text-align: right; }
+  /* a closed event's note: "Sign-up is closed" with the food theme on the line under it */
+  .site-row-act .site-closed-theme { display: block; }
+  .site-row-act .site-closed-sep { display: none; }
+}
+.site-closed-what { white-space: nowrap; }
+
+/* Event page */
+.site-event-page .club-card-chips { margin: 0.2rem 0 0.4rem; }
+.site-bring { margin: 1.4rem 0 0; }
+.site-event-page .site-bring > h2 { margin-top: 0; }
+.site-event-flyer { margin: 1.4rem 0 0; }
+.site-event-flyer .club-flyer { margin: 0; }
+
+/* Sign-up page: back to the event */
+.site-signup-back { margin: 1.2rem 0 0; font-weight: 700; }
+.site-signup-back:empty { display: none; }
+.site-signup-back + .club-su-page { margin-top: 0.6rem; }
