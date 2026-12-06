@@ -25,7 +25,7 @@ The site is organized into recurring showcases:
 ├── profiles/                           # Student research profiles
 ├── posters-presentations/              # Posters & presentations
 ├── archive/                            # Archive of past work
-├── labs/                               # Live classroom data-collection tools (BIO 151 spectrophotometry)
+├── labs/                               # Live classroom tools and lab-day briefings (BIO 151)
 ├── research/freshwater/                # Freshwater Ecology & Watershed Research portal
 ├── tools/freshwater-portal/            # Portal generator, link checker, DOI verifier (Node, no deps)
 └── docs/                               # Project documentation (docs/bio151-live-lab/, docs/freshwater-portal/)
@@ -42,6 +42,10 @@ for live spectrophotometry labs. It is static like the rest of the site but
 stores readings in a Supabase database through RPC functions (students pick a
 group number; student names are visible only with the instructor key).
 See `docs/bio151-live-lab/README.md` for architecture, URLs and operations.
+
+`labs/bio151-gel/` is a read-only student briefing for the BIO 151 Genetic
+Screening Lab (team roles, itinerary, lab map), sent to students as a link by
+text message. Plain HTML and CSS, no database. See `docs/bio151-gel/README.md`.
 
 ## Freshwater research portal
 
