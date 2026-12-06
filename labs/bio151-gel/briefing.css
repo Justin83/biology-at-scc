@@ -65,15 +65,23 @@
   font-size: .9rem; color: var(--muted);
 }
 
-/* ---------- our game plan: a vertical timeline ----------
-   Each stage is [minute label][dot on a connecting line][what happens]. */
+/* ---------- the game plan ----------
+   Phase I (the primary objective) is a vertical timeline: each stage is
+   [minute label][dot on a connecting line][what happens].
+   Phase II sits apart in its own dashed box (.phase-two). */
 .plan-lede { margin: 0 0 .2rem; color: var(--muted); }
 .phase {
-  margin: 1.3rem 0 .7rem; padding: .3rem .7rem; border-radius: 8px;
+  margin: 1.3rem 0 .8rem; padding: .45rem .75rem .5rem; border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 10%, var(--bg)); color: var(--accent);
-  font-size: 1rem; font-weight: 800;
+  font-size: 1.02rem; font-weight: 800; line-height: 1.3;
 }
-.phase-lede { margin: -.25rem 0 .7rem; color: var(--muted); font-size: .95rem; }
+/* the small label above a phase name: "Primary objective" / "Instructor or volunteers" */
+.phase-tag {
+  display: block; width: fit-content; margin-bottom: .3rem; padding: .08rem .5rem; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+}
+.phase-lede { margin: -.3rem 0 .6rem; color: var(--muted); font-size: .95rem; }
 
 .plan {
   --when-w: 4.4rem;      /* minute-label column */
@@ -108,7 +116,6 @@
   display: block; color: var(--accent); font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.when b.long { font-size: .9rem; padding-top: .25rem; letter-spacing: 0; }
 
 .what { min-width: 0; }
 .what h4 { margin: 0; font-size: 1.05rem; line-height: 1.35; padding-top: .12rem; }
@@ -138,12 +145,20 @@
   .lanes { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
 
-/* Phase II: after electrophoresis, a quieter dashed line */
-.plan-after .stage { padding-bottom: .75rem; }
-.plan-after .stage:last-child { padding-bottom: 0; }
-.plan-after .stage::before { border-color: var(--muted); }
-.plan-after .stage::after { background: repeating-linear-gradient(var(--border) 0 5px, transparent 5px 9px); }
-.plan-after .when b { color: var(--fg); }
+/* Phase II: set apart from the class timeline, in a quieter gray, for the instructor or volunteers */
+.phase-two {
+  margin-top: 2rem; padding: .8rem .9rem .5rem; border: 2px dashed #c9d0c5; border-radius: 12px;
+  background: #fafbf9;
+}
+.phase-two .phase { margin-top: 0; background: #eceeea; color: #3d4a3a; }
+.phase-two .phase-tag { background: #5b6a58; color: #ffffff; }
+.after-steps { list-style: none; margin: 0; padding: 0; }
+.after-steps li {
+  display: grid; grid-template-columns: 5.6rem 1fr; column-gap: .7rem; align-items: baseline;
+  padding: .5rem .1rem; border-top: 1px solid var(--border); font-weight: 700;
+}
+.after-steps li:first-child { border-top: 0; }
+.after-steps .t { color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- lab map ---------- */
 .map { margin: 0; }

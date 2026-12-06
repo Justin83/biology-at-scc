@@ -35,9 +35,18 @@ Everything is plain HTML in `labs/bio151-gel/index.html`, in clearly marked bloc
 
 ### The game plan
 
-Two phases, each an `<ol class="plan">`; Phase II has `class="plan plan-after"` (a quieter,
-dashed line). Each stage is one `<li class="stage">`, in order; the dots and the connecting
-line draw themselves, so stages can be added, removed or reordered.
+**Phase I, Electrophoresis**, is the primary objective: the whole class works through it,
+and it carries a green "Primary objective" badge. It is the timeline, an
+`<ol class="plan">`. Each stage is one `<li class="stage">`, in order; the dots and the
+connecting line draw themselves, so stages can be added, removed or reordered.
+
+**Phase II, Staining and Storage**, is done by the instructor or volunteers. It sits apart
+in its own dashed gray box (`<div class="phase-two">`), with an "Instructor or volunteers"
+badge and no timeline line. Each step is one row:
+`<li><span class="t">30–35 min</span> Rinsing and Destaining</li>`. The badge text is the
+`<span class="phase-tag">` in each phase heading.
+
+A Phase I stage:
 
 ```html
 <li class="stage">
@@ -51,8 +60,6 @@ line draw themselves, so stages can be added, removed or reordered.
 </li>
 ```
 
-- A word instead of minutes (such as "Overnight"): `<b class="long">Overnight</b>` with no
-  "min".
 - **Simultaneous activities:** give the stage `class="stage together"` (a filled dot), add
   `<span class="same-time">At the same time</span>` after the stage name, and put one lane
   per activity inside `<div class="lanes">`:
