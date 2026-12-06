@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" role="img" aria-labelledby="map-title map-desc"
+     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="map-title">Genetic Screening Lab: lab floor map</title>
+  <desc id="map-desc">A counter with a sink at each end runs along the top wall. Below it are five
+  benches side by side; the outer two are not used. Station 1: Materials Technician at the left
+  corner, DNA Technician at the right corner, Lab Manager at the end. Station 2: TAE Buffer and
+  Stain Station at the far end, DNA Technician at the left corner, Lab Manager at the end.
+  Station 3: DNA Technician at the left corner, Materials Technician at the right corner, Lab
+  Manager at the end. Each station has a power supply and a gel box toward the DNA Technician's
+  side, with a pull-out work surface and an alternative gel-loading seat on that side.</desc>
+
+  <!-- Recreated from the instructor's reference drawing (December 2026).
+       Units: the whole room is 680 wide. Benches are 120 wide and 355 deep.
+       Station centers: 1 = x 148, 2 = x 340, 3 = x 532.
+       Role colors match the LM, DT and MT colors in labs/bio151-gel/briefing.css.
+       (No double hyphens inside comments: they break the file.) -->
+  <style>
+    .room    { fill: #ffffff; }
+    .bench   { fill: #e8eaec; stroke: #17283a; stroke-width: 2.5; }
+    .sink    { fill: #1d5a80; stroke: #17283a; stroke-width: 2; }
+    .sink-t  { fill: #ffffff; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-anchor: middle; }
+    .st      { fill: #1d5a80; font-size: 17px; font-weight: 700; letter-spacing: 2.5px; text-anchor: middle; }
+    .num     { fill: #12212f; font-size: 60px; font-weight: 800; text-anchor: middle; }
+    .tae     { fill: #7cc4ef; stroke: #17283a; stroke-width: 2; }
+    .tae-t   { fill: #12212f; font-size: 14px; font-weight: 700; text-anchor: middle; }
+    .pull    { fill: #a3a3a3; stroke: #17283a; stroke-width: 2; }
+    .gel     { fill: #ffffff; stroke: #17283a; stroke-width: 2; }
+    .ps      { fill: #ffffff; stroke: #17283a; stroke-width: 1.8; }
+    .bolt    { fill: #17283a; }
+    .alt     { fill: #a9cbe8; stroke: #17283a; stroke-width: 2; }
+    .seat circle { stroke: #17283a; stroke-width: 2; }
+    .seat text   { fill: #ffffff; font-size: 17px; font-weight: 800; text-anchor: middle; }
+    .lm circle { fill: #1d5fa8; }
+    .dt circle { fill: #6b3fa0; }
+    .mt circle { fill: #9a4d00; }
+  </style>
+
+  <defs>
+    <!-- power supply: a box with a lightning bolt -->
+    <symbol id="power" viewBox="0 0 20 20">
+      <rect class="ps" x="1" y="1" width="18" height="18"/>
+      <path class="bolt" d="M11.6 3.2 5.6 11h4.2l-1.4 5.8 6-7.8h-4.2z"/>
+    </symbol>
+  </defs>
+
+  <rect class="room" width="680" height="520"/>
+
+  <!-- counter along the top wall, with two sinks -->
+  <rect class="bench" x="4" y="6" width="672" height="60"/>
+  <rect class="sink" x="14" y="17" width="66" height="38"/>
+  <text class="sink-t" x="47" y="41">SINK</text>
+  <rect class="sink" x="600" y="17" width="66" height="38"/>
+  <text class="sink-t" x="633" y="41">SINK</text>
+
+  <!-- unused outer benches (they continue past the edges) -->
+  <rect class="bench" x="-10" y="136" width="25" height="355"/>
+  <rect class="bench" x="665" y="136" width="25" height="355"/>
+
+  <!-- pull-out work surfaces, on each station's DNA Technician side -->
+  <rect class="pull" x="208" y="367" width="13" height="63"/>
+  <rect class="pull" x="267" y="367" width="13" height="63"/>
+  <rect class="pull" x="459" y="367" width="13" height="63"/>
+
+  <!-- Station 1 -->
+  <rect class="bench" x="88" y="136" width="120" height="355"/>
+  <text class="st" x="148" y="226">STATION</text>
+  <text class="num" x="148" y="290">1</text>
+  <use href="#power" x="148" y="359" width="20" height="20"/>
+  <rect class="gel" x="160" y="390" width="14" height="28"/>
+
+  <!-- Station 2, with the shared TAE Buffer and Stain Station -->
+  <rect class="bench" x="280" y="136" width="120" height="355"/>
+  <rect class="tae" x="288" y="146" width="104" height="56"/>
+  <text class="tae-t" x="340" y="165">TAE Buffer</text>
+  <text class="tae-t" x="340" y="180">and Stain</text>
+  <text class="tae-t" x="340" y="195">Station</text>
+  <text class="st" x="340" y="226">STATION</text>
+  <text class="num" x="340" y="290">2</text>
+  <use href="#power" x="315" y="359" width="20" height="20"/>
+  <rect class="gel" x="304" y="390" width="14" height="28"/>
+
+  <!-- Station 3 -->
+  <rect class="bench" x="472" y="136" width="120" height="355"/>
+  <text class="st" x="532" y="226">STATION</text>
+  <text class="num" x="532" y="290">3</text>
+  <use href="#power" x="507" y="359" width="20" height="20"/>
+  <rect class="gel" x="493" y="390" width="14" height="28"/>
+
+  <!-- alternative gel-loading seats -->
+  <circle class="alt" cx="208" cy="352" r="10"/>
+  <circle class="alt" cx="280" cy="352" r="10"/>
+  <circle class="alt" cx="472" cy="352" r="10"/>
+
+  <!-- seats: corners for DT and MT, the end of the bench for LM -->
+  <g class="seat mt"><circle cx="88"  cy="455" r="20"/><text x="88"  y="461">MT</text></g>
+  <g class="seat dt"><circle cx="208" cy="455" r="20"/><text x="208" y="461">DT</text></g>
+  <g class="seat lm"><circle cx="148" cy="491" r="20"/><text x="148" y="497">LM</text></g>
+
+  <g class="seat dt"><circle cx="280" cy="455" r="20"/><text x="280" y="461">DT</text></g>
+  <g class="seat lm"><circle cx="340" cy="491" r="20"/><text x="340" y="497">LM</text></g>
+
+  <g class="seat dt"><circle cx="472" cy="455" r="20"/><text x="472" y="461">DT</text></g>
+  <g class="seat mt"><circle cx="592" cy="455" r="20"/><text x="592" y="461">MT</text></g>
+  <g class="seat lm"><circle cx="532" cy="491" r="20"/><text x="532" y="497">LM</text></g>
+</svg>

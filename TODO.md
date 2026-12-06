@@ -74,12 +74,8 @@ closed on 2026-11-10: 25 readings, 3 groups with PINs and names, kept as the Fal
 - [ ] **Decide name retention** after grading: keep the names, or blank them and keep the
   counts.
 
-## BIO 151 Genetic Screening Lab (`labs/bio151-gel/`)
-
-- [ ] **Add the lab floor diagram.** Justin is sending the reference drawing; recreate it
-  as `labs/bio151-gel/lab-map.svg` and drop it into the reserved slot (steps in
-  `docs/bio151-gel/README.md`). Do not invent a layout before then.
-
 ## Done
 
 - 2026-11-10: BIO 151 Fall 2026 chlorophyll lab closed; Labs page says so.
+- 2026-12-06: BIO 151 Genetic Screening Lab briefing (`labs/bio151-gel/`): the game plan
+  and the lab floor map, recreated from Justin's drawing.

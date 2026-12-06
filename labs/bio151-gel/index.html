@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Genetic Screening Lab · BIO 151</title>
-<meta name="description" content="Student briefing for the BIO 151 Genetic Screening Lab (agarose gel electrophoresis): team roles, lab timeline and lab map.">
-<meta name="theme-color" content="#2e6b3e" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14170f" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Student briefing for the BIO 151 Genetic Screening Lab (agarose gel electrophoresis): team roles, the game plan and the lab map.">
+<!-- This page is always shown in light mode, whatever the phone's setting. -->
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#ffffff">
 <!-- Link preview when the URL is sent by text message -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Biology at SCC">
 <meta property="og:title" content="Genetic Screening Lab · BIO 151">
-<meta property="og:description" content="Agarose gel electrophoresis · Monday, December 7. Team roles, lab itinerary and lab map.">
+<meta property="og:description" content="Agarose gel electrophoresis · Monday, December 7. Team roles, the game plan and the lab map.">
 <meta property="og:url" content="https://biologyatscc.com/labs/bio151-gel/">
 <link rel="stylesheet" href="../bio151-spectro/lab.css">
 <link rel="stylesheet" href="briefing.css">
@@ -30,8 +31,8 @@
   HOW TO EDIT THIS PAGE
   - Plain HTML, no build step. Edit the text between the tags and save.
   - Role colors (LM, DT, MT) come from data-role="lm|dt|mt"; they are set in briefing.css.
-  - Itinerary steps number themselves: add, remove or reorder <li> items freely.
-  - The lab map goes in the block marked LAB MAP below (see docs/bio151-gel/README.md).
+  - Game plan: one <li class="stage"> per stage, in order; the connecting line draws itself.
+  - The lab map is lab-map.svg in this folder (see docs/bio151-gel/README.md).
 -->
 <main class="wrap briefing" id="main">
 
@@ -42,7 +43,7 @@
 
   <nav class="jump" aria-label="On this page">
     <a href="#roles">Roles</a>
-    <a href="#itinerary">Itinerary</a>
+    <a href="#plan">Game plan</a>
     <a href="#map">Lab map</a>
   </nav>
 
@@ -110,102 +111,164 @@
     </div>
   </section>
 
-  <!-- ============ LAB ITINERARY ============
-       One <li> per step; numbers are automatic.
-       <span class="dur"> is the time estimate (leave it out if none).
-       <p class="who"> lists who leads that step: <span data-role="..."><b class="tag">XX</b> task</span>.
-       <p class="flag"> marks an instructor checkpoint. -->
-  <section id="itinerary" aria-labelledby="itinerary-h">
-    <h2 id="itinerary-h">Lab Itinerary</h2>
-    <ol class="itinerary" role="list">
+  <!-- ============ THE GAME PLAN ============
+       One <li class="stage"> per stage, in order.
+         <p class="when"><b>0–5</b> min</p>   the minute label (use <b class="long"> for a word such as "Overnight")
+         <h4>                                  the stage name
+         <ul>                                  everyone's bullets
+         <div class="lanes">                   activities that happen AT THE SAME TIME: give the stage
+                                               class="stage together" and one <div class="lane" data-role="dt|lm|mt|lm-mt">
+                                               per activity. -->
+  <section id="plan" aria-labelledby="plan-h">
+    <h2 id="plan-h">The Game Plan</h2>
+    <p class="plan-lede">Here's how we're hoping the lab will unfold.</p>
 
-      <li>
-        <div class="step-head">
-          <h3>Team Meeting</h3>
-          <span class="dur">~5 min</span>
+    <h3 class="phase">Phase I — Electrophoresis</h3>
+    <ol class="plan" role="list">
+
+      <li class="stage">
+        <p class="when"><b>0–5</b> min</p>
+        <div class="what">
+          <h4>Team Meeting</h4>
+          <ul>
+            <li>Establish roles and review individual role sheets.</li>
+            <li>Select your DNA Technician.</li>
+          </ul>
         </div>
-        <p>Meet your team, establish responsibilities, review individual role sheets, and select
-        your DNA Technician.</p>
       </li>
 
-      <li>
-        <div class="step-head">
-          <h3>Simultaneous Preparation</h3>
-          <span class="dur">~10–12 min</span>
-        </div>
-        <div class="tracks">
-          <div class="track" data-role="dt">
-            <p class="track-who"><b class="tag">DT</b> DNA Technicians</p>
-            <p>Report to the instructor together for hands-on micropipetting practice. Bring your
-            individual role sheet and DNA sample carrier.</p>
+      <li class="stage together">
+        <p class="when"><b>5–15</b> min</p>
+        <div class="what">
+          <h4>Simultaneous Preparation <span class="same-time">At the same time</span></h4>
+          <div class="lanes">
+            <div class="lane" data-role="dt">
+              <span class="tags"><b class="tag">DT</b></span>
+              <span>Attend the instructor's micropipetting briefing.</span>
+            </div>
+            <div class="lane" data-role="lm-mt">
+              <span class="tags"><b class="tag" data-role="lm">LM</b><b class="tag" data-role="mt">MT</b></span>
+              <span>Review the procedure, collect running buffer, and organize materials.</span>
+            </div>
           </div>
-          <div class="track">
-            <p class="track-who"><b class="tag" data-role="lm">LM</b> <b class="tag" data-role="mt">MT</b> Everyone else, meanwhile</p>
-            <p>Review the procedure, organize materials, and collect running buffer.</p>
+        </div>
+      </li>
+
+      <li class="stage">
+        <p class="when"><b>15–17</b> min</p>
+        <div class="what">
+          <h4>Reassemble</h4>
+          <ul>
+            <li>Exchange briefings and coordinate responsibilities.</li>
+          </ul>
+        </div>
+      </li>
+
+      <li class="stage together">
+        <p class="when"><b>17–27</b> min</p>
+        <div class="what">
+          <h4>Experimental Preparation <span class="same-time">At the same time</span></h4>
+          <div class="lanes">
+            <div class="lane" data-role="dt">
+              <span class="tags"><b class="tag">DT</b></span>
+              <span>Prepare the electrophoresis chamber.</span>
+            </div>
+            <div class="lane" data-role="mt">
+              <span class="tags"><b class="tag">MT</b></span>
+              <span>Heat the lambda DNA marker for 10 minutes and assist with chamber preparation.</span>
+            </div>
+            <div class="lane" data-role="lm">
+              <span class="tags"><b class="tag">LM</b></span>
+              <span>Coordinate activities and monitor timing.</span>
+            </div>
           </div>
         </div>
       </li>
 
-      <li>
-        <div class="step-head">
-          <h3>Reassemble and Prepare</h3>
+      <li class="stage">
+        <p class="when"><b>27–32</b> min</p>
+        <div class="what">
+          <h4>DNA Loading</h4>
+          <ul>
+            <li>Share micropipetting responsibilities.</li>
+            <li>Load DNA samples and obtain instructor approval.</li>
+          </ul>
         </div>
-        <p>Exchange briefings, prepare the electrophoresis chamber, and heat the lambda DNA marker
-        in the designated water bath.</p>
-        <p class="who">
-          <span data-role="dt"><b class="tag">DT</b> chamber</span>
-          <span data-role="mt"><b class="tag">MT</b> lambda marker</span>
-        </p>
       </li>
 
-      <li>
-        <div class="step-head">
-          <h3>Load DNA</h3>
+      <li class="stage">
+        <p class="when"><b>32–45</b> min</p>
+        <div class="what">
+          <h4>Electrophoresis</h4>
+          <ul>
+            <li>Monitor tracking dye migration.</li>
+            <li>Record experimental observations.</li>
+          </ul>
         </div>
-        <p>Confirm sample order, well assignments, and loading volumes. Carefully load the DNA
-        samples using fresh pipette tips.</p>
-        <p class="who">
-          <span data-role="dt"><b class="tag">DT</b> coordinates loading</span>
-        </p>
       </li>
 
-      <li>
-        <div class="step-head">
-          <h3>Run Electrophoresis</h3>
+      <li class="stage">
+        <p class="when"><b>45–50</b> min</p>
+        <div class="what">
+          <h4>Wrap-Up</h4>
+          <ul>
+            <li>Evaluate experimental progress with the instructor.</li>
+            <li>Complete shutdown and cleanup if electrophoresis is finished.</li>
+          </ul>
         </div>
-        <p class="flag">Obtain instructor approval before starting.</p>
-        <p>Monitor migration and record observations at designated checkpoints.</p>
-        <p class="who">
-          <span data-role="dt"><b class="tag">DT</b> equipment</span>
-          <span data-role="lm"><b class="tag">LM</b> timing &amp; run sheet</span>
-        </p>
       </li>
 
-      <li>
-        <div class="step-head">
-          <h3>Finish and Clean Up</h3>
-        </div>
-        <p>Safely shut down the equipment, remove the gel, and clean the equipment.</p>
-        <p class="flag">Staining and overnight storage only when directed by the instructor.</p>
-        <p class="who">
-          <span data-role="mt"><b class="tag">MT</b> staining, rinsing &amp; storage</span>
-        </p>
+    </ol>
+
+    <h3 class="phase">Phase II — Staining and Storage</h3>
+    <p class="phase-lede">Following completion of electrophoresis:</p>
+    <ol class="plan plan-after" role="list">
+
+      <li class="stage">
+        <p class="when"><b>20</b> min</p>
+        <div class="what"><h4>Final Staining</h4></div>
+      </li>
+
+      <li class="stage">
+        <p class="when"><b>30–35</b> min</p>
+        <div class="what"><h4>Rinsing and Destaining</h4></div>
+      </li>
+
+      <li class="stage">
+        <p class="when"><b class="long">Overnight</b></p>
+        <div class="what"><h4>Refrigerated Storage</h4></div>
       </li>
 
     </ol>
   </section>
 
   <!-- ============ LAB MAP ============
-       The floor diagram is pending. When it arrives, replace the <div class="map-slot"> block
-       with the diagram (see docs/bio151-gel/README.md) and update the caption. -->
+       The drawing is lab-map.svg in this folder; the legend below is plain HTML. -->
   <section id="map" aria-labelledby="map-h">
     <h2 id="map-h">Lab Map</h2>
     <figure class="map">
-      <div class="map-slot">
-        <p><strong>Lab map coming soon</strong><br>
-        Workstations, numbered seats, roles, equipment and supply stations.</p>
-      </div>
-      <figcaption>Three active workstations and shared supply stations.</figcaption>
+      <a class="map-zoom" href="lab-map.svg">
+        <img src="lab-map.svg" width="680" height="520" alt="Lab floor map. A counter with a sink at
+        each end runs along the top wall. Below it are five benches side by side; the outer two are
+        not used. Station 1, left of center: Materials Technician at the left corner, DNA Technician
+        at the right corner, Lab Manager at the end. Station 2, center: the TAE Buffer and Stain
+        Station at the far end; DNA Technician at the left corner, Lab Manager at the end. Station 3,
+        right of center: DNA Technician at the left corner, Materials Technician at the right corner,
+        Lab Manager at the end. Each station has a power supply and a gel box toward the DNA
+        Technician's side, with a pull-out work surface and an alternative gel-loading seat on that
+        side.">
+      </a>
+      <figcaption>Tap the map to enlarge it.</figcaption>
+      <ul class="legend" aria-label="Map key">
+        <li><span class="seat" data-role="lm">LM</span> Lab Manager</li>
+        <li><span class="seat" data-role="dt">DT</span> DNA Technician</li>
+        <li><span class="seat" data-role="mt">MT</span> Materials Technician</li>
+        <li><span class="key alt-seat"></span> Alternative gel-loading seat</li>
+        <li><svg class="key" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" fill="#fff" stroke="#17283a" stroke-width="1.8"/><path d="M11.6 3.2 5.6 11h4.2l-1.4 5.8 6-7.8h-4.2z" fill="#17283a"/></svg> Power supply</li>
+        <li><span class="key gel-box"></span> Gel box</li>
+        <li><span class="key pull-out"></span> Pull-out work surface</li>
+        <li><span class="key tae"></span> TAE Buffer and Stain Station</li>
+      </ul>
     </figure>
   </section>
 

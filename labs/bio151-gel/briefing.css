@@ -1,21 +1,25 @@
 /* BIO 151 Genetic Screening Lab briefing: additions to ../bio151-spectro/lab.css (shared Live Lab look).
    Read-only page: no save bar, so the bottom padding is normal. */
 
-/* Role colors. The lab map should use the same three colors.
-   Light mode: dark tones under white text; dark mode: light tones under dark text (all ≥ 6:1). */
+/* Always light, whatever the phone's setting. These come after lab.css, so they win over its
+   dark-mode colors; "only" also stops browsers that darken pages on their own. */
 :root {
+  color-scheme: light only;
+  --bg: #ffffff;
+  --fg: #1a1f16;
+  --muted: #5b6a58;
+  --accent: #2e6b3e;
+  --accent-ink: #ffffff;
+  --border: #dfe5db;
+  --card-bg: #f6f8f4;
+  --warn-bg: #fff4d6;
+  --warn-fg: #6b4e00;
+
+  /* Role colors, shared by the role cards, the game plan and the lab map (lab-map.svg). */
   --lm: #1d5fa8;  /* Lab Manager: blue */
   --dt: #6b3fa0;  /* DNA Technician: purple */
   --mt: #9a4d00;  /* Materials Technician: amber */
   --role-ink: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --lm: #8cbcff;
-    --dt: #c9adf5;
-    --mt: #f2b46b;
-    --role-ink: #14170f;
-  }
 }
 [data-role="lm"] { --role: var(--lm); }
 [data-role="dt"] { --role: var(--dt); }
@@ -23,7 +27,7 @@
 
 .briefing { padding-bottom: 2.5rem; }
 .briefing h1 { margin-bottom: .1rem; }
-.briefing h2 { margin: 1.6rem 0 .6rem; font-size: 1.2rem; }
+.briefing h2 { margin: 1.7rem 0 .6rem; font-size: 1.2rem; }
 .briefing section { scroll-margin-top: .75rem; }
 .subtitle { margin: 0; font-weight: 600; color: var(--accent); }
 .date { margin: .1rem 0 0; color: var(--muted); }
@@ -46,7 +50,7 @@
   font-size: .78rem; font-weight: 800; letter-spacing: .04em; line-height: 1.35; text-align: center;
 }
 
-/* role cards */
+/* ---------- role cards ---------- */
 .roles { display: grid; gap: .7rem; }
 .role {
   border: 1px solid var(--border); border-left: 6px solid var(--role); border-radius: 10px;
@@ -61,63 +65,115 @@
   font-size: .9rem; color: var(--muted);
 }
 
-/* vertical itinerary: numbered dots joined by a line; numbers come from the list order */
-.itinerary { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-.itinerary > li { position: relative; padding: 0 0 1.15rem 2.75rem; counter-increment: step; }
-.itinerary > li::before {
-  content: counter(step);
-  position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--accent); color: var(--accent-ink); font-weight: 800;
+/* ---------- our game plan: a vertical timeline ----------
+   Each stage is [minute label][dot on a connecting line][what happens]. */
+.plan-lede { margin: 0 0 .2rem; color: var(--muted); }
+.phase {
+  margin: 1.3rem 0 .7rem; padding: .3rem .7rem; border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg)); color: var(--accent);
+  font-size: 1rem; font-weight: 800;
 }
-.itinerary > li::after {
-  content: ""; position: absolute; left: calc(1rem - 1px); top: 2.25rem; bottom: .15rem;
-  width: 2px; border-radius: 1px; background: var(--border);
+.phase-lede { margin: -.25rem 0 .7rem; color: var(--muted); font-size: .95rem; }
+
+.plan {
+  --when-w: 4.4rem;      /* minute-label column */
+  --rail-w: 2.1rem;      /* column the dot and line sit in */
+  --dot: 14px;
+  --line: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  list-style: none; margin: 0; padding: 0;
 }
-.itinerary > li:last-child { padding-bottom: 0; }
-.itinerary > li:last-child::after { display: none; }
-.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
-.itinerary h3 { margin: 0; font-size: 1.05rem; line-height: 2rem; }
-.dur { color: var(--muted); font-size: .88rem; font-weight: 600; white-space: nowrap; }
-.itinerary p { margin: .15rem 0 0; }
-
-/* step 2: two things happen at once */
-.tracks { display: grid; gap: .5rem; margin-top: .35rem; }
-.track {
-  border: 1px solid var(--border); border-left: 4px solid var(--role, var(--border));
-  border-radius: 8px; background: var(--card-bg); padding: .5rem .7rem .6rem;
+.stage {
+  position: relative; display: grid; grid-template-columns: var(--when-w) 1fr;
+  column-gap: var(--rail-w); padding-bottom: 1.05rem;
 }
-.itinerary .track-who { margin: 0 0 .2rem; font-weight: 700; font-size: .95rem; }
-.track-who .tag { margin-right: .15rem; }
+.stage:last-child { padding-bottom: 0; }
+/* the dot */
+.stage::before {
+  content: ""; position: absolute; top: .42rem;
+  left: calc(var(--when-w) + var(--rail-w) / 2 - var(--dot) / 2);
+  width: var(--dot); height: var(--dot); border-radius: 50%;
+  background: var(--bg); border: 3px solid var(--accent);
+}
+/* the line down to the next dot */
+.stage::after {
+  content: ""; position: absolute; top: calc(.42rem + var(--dot)); bottom: -.42rem;
+  left: calc(var(--when-w) + var(--rail-w) / 2 - 1.5px);
+  width: 3px; background: var(--line);
+}
+.stage:last-child::after { display: none; }
 
-/* who leads a step */
-.itinerary .who { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .4rem; color: var(--muted); font-size: .9rem; }
-.who > span { display: inline-flex; align-items: center; gap: .35rem; }
+/* elapsed-minute label */
+.when { margin: 0; text-align: right; color: var(--muted); font-size: .78rem; line-height: 1.15; }
+.when b {
+  display: block; color: var(--accent); font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.when b.long { font-size: .9rem; padding-top: .25rem; letter-spacing: 0; }
 
-/* instructor checkpoint */
-.itinerary .flag {
-  display: inline-block; margin: .3rem 0 .1rem; padding: .2rem .55rem; border-radius: 6px;
-  background: var(--warn-bg); color: var(--warn-fg); font-weight: 700; font-size: .92rem;
+.what { min-width: 0; }
+.what h4 { margin: 0; font-size: 1.05rem; line-height: 1.35; padding-top: .12rem; }
+.what ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.what li { margin: .1rem 0; }
+
+/* stages where teammates work at the same time */
+.stage.together::before { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+.same-time {
+  display: inline-block; margin-left: .3rem; padding: .05rem .5rem; border-radius: 999px; vertical-align: .12em;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg)); color: var(--accent);
+  font-size: .72rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+}
+.lanes { display: grid; gap: .4rem; margin-top: .45rem; }
+.lane {
+  --c1: var(--role); --c2: var(--role);
+  display: block; /* tags sit at the start of the first line; the text wraps under them */
+  padding: .45rem .6rem .5rem .85rem; border-radius: 8px; font-size: .95rem; line-height: 1.4;
+  /* a 4px role-colored stripe on the left, over a light tint of the same color */
+  background:
+    linear-gradient(var(--c1) 50%, var(--c2) 50%) left / 4px 100% no-repeat,
+    color-mix(in srgb, var(--role) 7%, var(--bg));
+}
+.lane[data-role="lm-mt"] { --role: var(--lm); --c1: var(--lm); --c2: var(--mt); }
+.lane .tags { display: inline-flex; gap: .25rem; margin-right: .4rem; vertical-align: .05em; }
+@media (min-width: 600px) {
+  .lanes { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
 
-/* lab map: the slot keeps the page layout stable until the diagram is added */
+/* Phase II: after electrophoresis, a quieter dashed line */
+.plan-after .stage { padding-bottom: .75rem; }
+.plan-after .stage:last-child { padding-bottom: 0; }
+.plan-after .stage::before { border-color: var(--muted); }
+.plan-after .stage::after { background: repeating-linear-gradient(var(--border) 0 5px, transparent 5px 9px); }
+.plan-after .when b { color: var(--fg); }
+
+/* ---------- lab map ---------- */
 .map { margin: 0; }
-.map-slot {
-  display: grid; place-items: center; aspect-ratio: 4 / 3; width: 100%;
-  border: 2px dashed var(--border); border-radius: 12px; background: var(--card-bg);
-  padding: 1rem; text-align: center; color: var(--muted);
+.map-zoom { display: block; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
+.map img { display: block; width: 100%; height: auto; }
+.map figcaption { margin-top: .4rem; color: var(--muted); font-size: .85rem; }
+@media (max-width: 600px) {
+  /* edge to edge on phones: every pixel helps the small labels */
+  .map-zoom { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; }
 }
-.map-slot p { margin: 0; }
-.map img, .map svg { display: block; width: 100%; height: auto; }
-.map a.map-zoom { display: block; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
-.map figcaption { margin-top: .45rem; color: var(--muted); font-size: .88rem; }
+.legend {
+  list-style: none; margin: .7rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: .45rem .9rem;
+  font-size: .9rem; line-height: 1.3;
+}
+.legend li { display: flex; align-items: center; gap: .5rem; }
+.legend .seat {
+  flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  background: var(--role); color: var(--role-ink); font-size: .68rem; font-weight: 800;
+  border: 1.5px solid #17283a;
+}
+.legend .key { flex: none; display: block; width: 1.25rem; height: 1.25rem; margin: 0 .25rem; }
+.key.alt-seat { border-radius: 50%; background: #a9cbe8; border: 1.5px solid #17283a; }
+.key.gel-box { width: .7rem; height: 1.25rem; margin: 0 .52rem; background: #fff; border: 1.5px solid #17283a; }
+.key.pull-out { width: .7rem; height: 1.25rem; margin: 0 .52rem; background: #a3a3a3; border: 1.5px solid #17283a; }
+.key.tae { width: 1.5rem; height: 1rem; margin: 0 .13rem; background: #7cc4ef; border: 1.5px solid #17283a; }
 
 .closing { margin: 1.8rem 0 0; padding-top: .9rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .92rem; }
 
-@media (min-width: 900px) {
-  .map-slot { aspect-ratio: 16 / 10; }
-}
 @media print {
   .jump { display: none; }
-  .role, .track { break-inside: avoid; }
+  .role, .stage, .lane { break-inside: avoid; }
 }

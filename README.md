@@ -45,7 +45,7 @@ group number; student names are visible only with the instructor key).
 See `docs/bio151-live-lab/README.md` for architecture, URLs and operations.
 
 `labs/bio151-gel/` is a read-only student briefing for the BIO 151 Genetic
-Screening Lab (team roles, timeline, lab map), sent to students as a link by
+Screening Lab (team roles, game plan, lab map), sent to students as a link by
 text message. Plain HTML and CSS, no database. See `docs/bio151-gel/README.md`.
 
 ## Buzzer
