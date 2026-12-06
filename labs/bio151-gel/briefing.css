@@ -171,8 +171,6 @@
 .key.pull-out { width: .7rem; height: 1.25rem; margin: 0 .52rem; background: #a3a3a3; border: 1.5px solid #17283a; }
 .key.tae { width: 1.5rem; height: 1rem; margin: 0 .13rem; background: #7cc4ef; border: 1.5px solid #17283a; }
 
-.closing { margin: 1.8rem 0 0; padding-top: .9rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .92rem; }
-
 @media print {
   .jump { display: none; }
   .role, .stage, .lane { break-inside: avoid; }
