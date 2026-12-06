@@ -112,8 +112,9 @@
   </section>
 
   <!-- ============ THE GAME PLAN ============
-       One <li class="stage"> per stage, in order.
-         <p class="when"><b>0–5</b> min</p>   the minute label (use <b class="long"> for a word such as "Overnight")
+       Phase I (the primary objective) is the timeline; Phase II is the separate box after it.
+       Phase I: one <li class="stage"> per stage, in order.
+         <p class="when"><b>0–5</b> min</p>   the minute label
          <h4>                                  the stage name
          <ul>                                  everyone's bullets
          <div class="lanes">                   activities that happen AT THE SAME TIME: give the stage
@@ -123,7 +124,7 @@
     <h2 id="plan-h">The Game Plan</h2>
     <p class="plan-lede">Here's how we're hoping the lab will unfold.</p>
 
-    <h3 class="phase">Phase I — Electrophoresis</h3>
+    <h3 class="phase"><span class="phase-tag">Primary objective</span> Phase I — Electrophoresis</h3>
     <ol class="plan" role="list">
 
       <li class="stage">
@@ -220,26 +221,17 @@
 
     </ol>
 
-    <h3 class="phase">Phase II — Staining and Storage</h3>
-    <p class="phase-lede">Following completion of electrophoresis:</p>
-    <ol class="plan plan-after" role="list">
-
-      <li class="stage">
-        <p class="when"><b>20</b> min</p>
-        <div class="what"><h4>Final Staining</h4></div>
-      </li>
-
-      <li class="stage">
-        <p class="when"><b>30–35</b> min</p>
-        <div class="what"><h4>Rinsing and Destaining</h4></div>
-      </li>
-
-      <li class="stage">
-        <p class="when"><b class="long">Overnight</b></p>
-        <div class="what"><h4>Refrigerated Storage</h4></div>
-      </li>
-
-    </ol>
+    <!-- PHASE II: set apart in its own box, separate from the class timeline above.
+         One <li> per step: <span class="t">time</span> then the step name. -->
+    <div class="phase-two">
+      <h3 class="phase phase-secondary"><span class="phase-tag">Instructor or volunteers</span> Phase II — Staining and Storage</h3>
+      <p class="phase-lede">Following completion of electrophoresis:</p>
+      <ol class="after-steps" role="list">
+        <li><span class="t">20 min</span> Final Staining</li>
+        <li><span class="t">30–35 min</span> Rinsing and Destaining</li>
+        <li><span class="t">Overnight</span> Refrigerated Storage</li>
+      </ol>
+    </div>
   </section>
 
   <!-- ============ LAB MAP ============
