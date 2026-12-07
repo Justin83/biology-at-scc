@@ -18,6 +18,14 @@
 <link rel="stylesheet" href="../bio151-spectro/lab.css">
 <link rel="stylesheet" href="briefing.css">
 <link rel="icon" href="data:,">
+<style>
+.labnav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.85rem 0;padding:.65rem 0;border-bottom:1px solid #dfe5db}
+.labnav a,.labnav [aria-disabled="true"]{display:inline-flex;align-items:center;min-height:44px;padding:.4rem .75rem;border:1px solid #bcc9d3;border-radius:7px;font-size:.95rem;font-weight:700;line-height:1.3;text-decoration:none;color:#1d3955;background:#fff;box-sizing:border-box}
+.labnav a[aria-current="page"]{background:#1d3955;color:#fff;border-color:#1d3955}
+.labnav a:focus-visible{outline:3px solid #2e6b3e;outline-offset:2px}
+.labnav [aria-disabled="true"]{background:#f0f1f2;color:#777;border-color:#d5d7da;cursor:not-allowed}
+@media print{.labnav{display:none}}
+</style>
 </head>
 <body>
 <header class="lab">
@@ -41,6 +49,7 @@
   <p class="subtitle">BIO 151 — Agarose Gel Electrophoresis</p>
   <p class="date"><time datetime="2026-12-07">Monday, December 7, 2026</time></p>
 
+  <nav class="labnav" aria-label="Lab pages"><a href="./" aria-current="page">Briefing</a><a href="procedure/">Full procedure</a><a href="procedure/roles.html">Role sheets</a><span role="link" aria-disabled="true" title="Not yet available">Phase III</span></nav>
   <nav class="jump" aria-label="On this page">
     <a href="#roles">Roles</a>
     <a href="#plan">Game plan</a>
@@ -65,7 +74,7 @@
       <article class="role" data-role="lm" aria-labelledby="role-lm">
         <div class="role-head">
           <span class="tag" aria-hidden="true">LM</span>
-          <h3 id="role-lm">Lab Manager</h3>
+          <h3 id="role-lm"><a href="procedure/roles.html#lm">Lab Manager</a></h3>
         </div>
         <ul>
           <li>Keeps the complete lab procedure in front of them, guiding the team through each step, looking ahead to anticipate what comes next, and coordinating responsibilities.</li>
@@ -79,7 +88,7 @@
       <article class="role" data-role="dt" aria-labelledby="role-dt">
         <div class="role-head">
           <span class="tag" aria-hidden="true">DT</span>
-          <h3 id="role-dt">DNA Technician</h3>
+          <h3 id="role-dt"><a href="procedure/roles.html#dt">DNA Technician</a></h3>
         </div>
         <ul>
           <li>Serves as the team's micropipetting representative.</li>
@@ -96,7 +105,7 @@
       <article class="role" data-role="mt" aria-labelledby="role-mt">
         <div class="role-head">
           <span class="tag" aria-hidden="true">MT</span>
-          <h3 id="role-mt">Materials Technician</h3>
+          <h3 id="role-mt"><a href="procedure/roles.html#mt">Materials Technician</a></h3>
         </div>
         <ul>
           <li>Collects and measures laboratory solutions.</li>
@@ -273,6 +282,7 @@
       </ul>
     </figure>
   </section>
+<nav class="labnav" aria-label="Return navigation"><a href="./" aria-current="page">Back to briefing</a><a href="procedure/">Full procedure</a><a href="procedure/roles.html">Role sheets</a><span role="link" aria-disabled="true" title="Not yet available">Phase III</span></nav>
 </main>
 </body>
 </html>
